@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mechanical model: 경계 점은 경계에 수직으로 움직인다고 정한다 · 셀 분석 model 그림책</title>
+<link rel="stylesheet" href="assets/cs.css">
+</head>
+<body data-stage="ctr" data-slug="ctr-2-mechanical">
+<header class="top"><div class="top-in"><div class="top-row"><a class="brand" href="index-KR.html">셀 분석 model 그림책</a><span class="spacer"></span><a class="lang" href="ctr-2-mechanical.html">English</a></div><nav class="stages"><a class="stage-tab" data-s="home" href="index-KR.html">처음</a><a class="stage-tab" data-s="seg" href="seg-1-problem-KR.html">Segmentation</a><a class="stage-tab" data-s="trk" href="trk-1-problem-KR.html">Cell tracking</a><a class="stage-tab on" data-s="ctr" href="ctr-1-problem-KR.html">Contour tracking</a></nav><nav class="chips"><a class="chip" href="ctr-1-problem-KR.html">문제</a><a class="chip on" href="ctr-2-mechanical-KR.html">Mechanical model</a><a class="chip" href="ctr-3-jang2023-KR.html">DL contour tracking</a><a class="chip" href="ctr-4-point-tracking-KR.html">Point tracking</a></nav></div></header>
+<main>
+<p class="kicker">CONTOUR TRACKING · 2</p>
+<h1>Mechanical model: 경계 점은 경계에 수직으로 움직인다고 정한다</h1>
+<p class="lead">Machacek & Danuser, Biophysical Journal 2006. 정답이 없는 '같은 점' 문제를 정의 하나로 정리한 고전 방법.</p>
+
+<div class="big">가상 edge marker는 경계에 수직 (normal)으로 연속해서 움직인다고 정한다. 그 길이 = protrusion (+) 또는 retraction (−).
+<small>frame 사이의 연속 움직임은 level set method로 다시 만들고 (움직임이 단순하면 더 싼 근사로 충분), 경계를 따라 촘촘히 잰 속도를 공간–시간 지도 (space–time chart)에 모은다.</small></div>
+
+<h2><span class="n">1</span>가장 단순한 꼴: normal 직선이 다음 경계와 만나는 곳</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">합성 movie · 실제 계산</span>normal 방향과 다음 경계로의 matching</figcaption>
+  <div class="fig-body" data-fig="normal"></div>
+  <p class="fig-note">점 = frame t 경계 위에 같은 길이 간격으로 놓은 marker 48개. 회색 선 = 각 점의 normal (경계에 수직인 직선). 그 직선이 다음 경계 (점선)와 만나는 곳까지의 거리에 부호를 붙인 것이 속도다 (바깥 +, 안 −). 점을 누르면 확대해서 보여 준다.</p>
+</figure>
+
+<h2><span class="n">2</span>frame 사이를 연속으로: level set</h2>
+<p>경계를 'signed distance 지도에서 높이 0인 선'으로 본다 (안 = −, 밖 = +). 두 frame의 지도를 조금씩 섞으면 그 사이의 경계가 연속으로 나온다. Marker는 작은 걸음마다 그 순간 경계의 normal로 움직인다.</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">합성 경계 · 실제 계산 (간단한 version)</span>한 번에 뛰기 vs 작은 normal 걸음 20번</figcaption>
+  <div class="fig-body" data-fig="levelset"></div>
+  <p class="fig-note">두 signed distance 지도를 직선으로 섞고 (20걸음), 걸음마다 marker를 그 순간 경계의 normal을 따라 다음 경계로 옮긴다. 가는 선 = 같은 높이 선 (5 px 간격). 논문의 계산을 그대로 옮긴 것이 아니라 같은 생각을 간단히 만든 것이다. Frame 간격이 작으면 한 번에 뛴 점 (속이 빈 원)과 거의 같다: 움직임이 단순하면 싼 근사로 충분하다. 간격이 크면 protrusion 옆면에서 둘이 갈라진다.</p>
+</figure>
+
+<h2><span class="n">3</span>경계를 따라 쌓으면: 공간–시간 속도 지도</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">합성 movie · 실제 계산</span>Marker 120개를 frame마다 이어서 옮기고, 속도를 지도에 쌓는다</figcaption>
+  <div class="fig-body" data-fig="map"></div>
+  <p class="fig-note">Marker는 frame 0에서 놓고, 1절의 방법으로 frame마다 다음 경계로 옮긴다. 색 = 그 걸음의 길이 (부호 포함). button으로 toy 정답의 normal component와 바꿔 볼 수 있다: 거의 같다.</p>
+</figure>
+<p>논문은 이런 지도로 상피 셀의 protrusion에서 세 가지 상태를 찾았다.</p>
+<div class="grid3">
+  <div class="card"><h3>I-state</h3><p>긴 경계 구간이 protrusion–retraction 주기에 맞춰 함께 움직인다.</p></div>
+  <div class="card"><h3>V-state</h3><p>무작위로 터진 protrusion이 양옆으로 퍼지는 파동.</p></div>
+  <div class="card"><h3>λ-state</h3><p>PAK를 막았을 때: 연속 protrusion이 가끔 ruffle에 끊긴다.</p></div>
+</div>
+<p>셀은 Rac1 activation 수준에 따라 I와 V 상태를 오간다 (논문 Abstract).</p>
+
+<h2><span class="n">4</span>이 정의가 놓치는 것: 옆으로 미끄러지는 경계</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">합성 movie · 실제 계산</span>위쪽 구간: toy 정답 vs normal 정의의 marker</figcaption>
+  <div class="fig-body" data-fig="slide"></div>
+  <p class="fig-note">위쪽 구간은 모양이 그대로이고 경계 물질만 옆으로 간다 (toy 정답, ●). Normal 정의의 marker (○)는 경계가 안 움직였으니 제자리에 있고, 속도 지도에도 0으로 남는다. 실제 셀에 이런 tangential 움직임이 있는지는 경계 모양만으로는 알 수 없다. 이 정의는 그것을 '없음'으로 정한 것이다.</p>
+</figure>
+
+<ul class="sum">
+  <li>정의: 가상 edge marker는 경계에 수직으로 움직인다. 속도 = 부호 있는 경로 길이 (+ protrusion, − retraction).</li>
+  <li>frame 사이의 연속 움직임은 level set으로 다시 만든다. 움직임이 단순하면 normal 직선 한 번으로도 거의 같다.</li>
+  <li>결과 = 공간–시간 속도 지도. 논문은 이 지도로 protrusion 상태 세 가지 (I, V, λ)를 구별했다.</li>
+  <li>한계: 경계를 따라 미끄러지는 (tangential) 움직임은 정의상 0이 된다. 다음 page의 DL contour tracking은 이 model을 비교 대상으로 쓰고, normal 생각을 loss로 가져간다.</li>
+</ul>
+<p class="src">출처: M. Machacek, G. M. Danuser, “Morphodynamic Profiling of Protrusion Phenotypes”, Biophysical Journal 90(4), 1439–1452 (2006), <a href="https://doi.org/10.1529/biophysj.105.070383">doi:10.1529/biophysj.105.070383</a> (방법과 결과는 Abstract에서)</p>
+<nav class="pn"><a class="prev" href="ctr-1-problem-KR.html"><small>← 이전 · Contour tracking</small>문제</a><a class="next" href="ctr-3-jang2023-KR.html"><small>다음 → · Contour tracking</small>DL contour tracking</a></nav>
+</main>
+<footer>그림은 모두 이 site에서 새로 그린 것이고, 영상은 합성 예입니다. 논문의 그림을 복사하지 않았습니다.</footer>
+<script src="assets/cs.js"></script>
+<script src="assets/ctrdata.js"></script>
+<script src="assets/ctr2.js"></script>
+</body>
+</html>

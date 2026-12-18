@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The problem: touching cells one by one, edges to the pixel · Cell analysis models, drawn</title>
+<link rel="stylesheet" href="assets/cs.css">
+</head>
+<body data-stage="seg" data-slug="seg-1-problem">
+<header class="top"><div class="top-in"><div class="top-row"><a class="brand" href="index.html">Cell analysis models, drawn</a><span class="spacer"></span><a class="lang" href="seg-1-problem-KR.html">한국어</a></div><nav class="stages"><a class="stage-tab" data-s="home" href="index.html">Home</a><a class="stage-tab on" data-s="seg" href="seg-1-problem.html">Segmentation</a><a class="stage-tab" data-s="trk" href="trk-1-problem.html">Cell tracking</a><a class="stage-tab" data-s="ctr" href="ctr-1-problem.html">Contour tracking</a></nav><nav class="chips"><a class="chip on" href="seg-1-problem.html">The problem</a><a class="chip" href="seg-2-mars-net.html">MARS-Net</a><a class="chip" href="seg-3-cellpose.html">Cellpose</a><a class="chip" href="seg-4-cellpose-sam.html">Cellpose-SAM</a><a class="chip" href="seg-5-compare.html">Comparison</a></nav></div></header>
+<main>
+<p class="kicker">SEGMENTATION · 1</p>
+<h1>The problem: touching cells one by one, edges to the pixel</h1>
+<p class="lead">Finding cells in phase-contrast microscopy images. The models on the next three pages all solve this problem.</p>
+
+<div class="big">Segmentation = deciding, for every pixel, 'is it a cell, and which cell?'
+<small>Two places are hard: borders between touching cells (faint) and the outer edge (the bright halo blurs where the cell ends).</small></div>
+
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag ill">synthetic image</span>One image, four kinds of answer</figcaption>
+  <div class="fig-body" data-fig="views"></div>
+  <p class="fig-note">Tap the image to magnify that spot 4×. Semantic has only 'cell / background', so two touching cells become one blob. Instance gives every cell its own number (colour).</p>
+</figure>
+
+<h2><span class="n">1</span>What a phase-contrast image looks like</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag ill">synthetic image · real measurement</span>Brightness along one line</figcaption>
+  <div class="fig-body" data-fig="profile"></div>
+  <p class="fig-note">Vertical lines = GT edges. A bright halo sits just outside the outer edge and the cell body is dark. The border between two touching cells barely changes brightness. (The MARS-Net paper names phase contrast's halo and shade-off as artifacts that earlier segmentation could not handle.)</p>
+</figure>
+
+<h2><span class="n">2</span>Why one pixel matters</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag ill">synthetic image · real computation</span>Push the edge out or in, 1 px at a time</figcaption>
+  <div class="fig-body" data-fig="shift"></div>
+  <p class="fig-note">For a cell about 50 px across, moving the edge out by 1 px adds 7–8% area (perimeter × 1 px ÷ area). Measuring cell size, shape change or edge speed needs edges that are right to the pixel.</p>
+</figure>
+
+<h2><span class="n">3</span>How the three models answer</h2>
+<div class="cards">
+  <a class="card" href="seg-2-mars-net.html"><span class="yr">2021</span><h3>MARS-Net</h3><p>One 'cell probability' map. Precise edges, but touching cells are not separated (semantic).</p></a>
+  <a class="card" href="seg-3-cellpose.html"><span class="yr">2021</span><h3>Cellpose</h3><p>A 'way to the centre' (flow) per pixel. Following the arrows separates the cells (instance). Network = CNN.</p></a>
+  <a class="card" href="seg-4-cellpose-sam.html"><span class="yr">2025</span><h3>Cellpose-SAM</h3><p>The same flow as Cellpose, computed by SAM's ViT-L. Strong across varied images.</p></a>
+</div>
+
+<ul class="sum">
+  <li>Semantic = cell / background; instance = a number per cell. Cell analysis needs instance.</li>
+  <li>Phase-contrast difficulties: the halo at outer edges and faint borders between touching cells.</li>
+  <li>One pixel of edge = several % of area. Precise edges matter.</li>
+</ul>
+<p class="src">The image is this site's synthetic example (imitating a dark cell body, a bright halo and faint touching borders). Halo and shade-off: J. Jang et al., Cell Reports Methods 1(7), 2021 (Abstract).</p>
+<nav class="pn"><a class="prev" href="index.html"><small>← Previous · Home</small>Overview</a><a class="next" href="seg-2-mars-net.html"><small>Next → · Segmentation</small>MARS-Net</a></nav>
+</main>
+<footer>Every figure was drawn for this site and every image is a synthetic example; no figure is copied from the papers.</footer>
+<script src="assets/scene.js"></script>
+<script src="assets/cs.js"></script>
+<script src="assets/seg1.js"></script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>현미경 영상 속 셀을 찾고, 따라가고, 경계를 재는 model들 · 셀 분석 model 그림책</title>
+<link rel="stylesheet" href="assets/cs.css">
+</head>
+<body data-stage="home" data-slug="index">
+<header class="top"><div class="top-in"><div class="top-row"><a class="brand" href="index-KR.html">셀 분석 model 그림책</a><span class="spacer"></span><a class="lang" href="index.html">English</a></div><nav class="stages"><a class="stage-tab on" data-s="home" href="index-KR.html">처음</a><a class="stage-tab" data-s="seg" href="seg-1-problem-KR.html">Segmentation</a><a class="stage-tab" data-s="trk" href="trk-1-problem-KR.html">Cell tracking</a><a class="stage-tab" data-s="ctr" href="ctr-1-problem-KR.html">Contour tracking</a></nav></div></header>
+<main>
+<p class="kicker">셀 분석 model 그림책</p>
+<h1>현미경 영상 속 셀을 찾고, 따라가고, 경계를 재는 model들</h1>
+<p class="lead">대표적인 발표 model을 세 단계로 정리했다. 글보다 그림: 대부분의 그림은 누르고, 밀고, ▶로 움직여 볼 수 있다.</p>
+
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag">한눈에</span>세 단계: 찾기 → 셀 따라가기 → 경계 따라가기</figcaption>
+  <div class="fig-body" data-fig="stages"></div>
+  <p class="fig-note">그림을 누르면 그 단계의 첫 page로 간다. 앞 단계의 출력이 다음 단계의 입력이다.</p>
+</figure>
+
+<h2>단계별 page</h2>
+<h3 style="color:var(--seg)">Segmentation</h3>
+<div class="cards">
+  <a class="card" href="seg-1-problem-KR.html"><h3>문제</h3><p>semantic vs instance, phase contrast의 halo, 1 px의 무게</p></a>
+  <a class="card" href="seg-2-mars-net-KR.html"><span class="yr">2021</span><h3>MARS-Net</h3><p>VGG19 + U-Net, 정밀한 가장자리 확률</p></a>
+  <a class="card" href="seg-3-cellpose-KR.html"><span class="yr">2021</span><h3>Cellpose</h3><p>중심 쪽 flow를 배우고, 따라 걸어 셀을 나눈다</p></a>
+  <a class="card" href="seg-4-cellpose-sam-KR.html"><span class="yr">2025</span><h3>Cellpose-SAM</h3><p>같은 flow를 SAM의 ViT-L로</p></a>
+  <a class="card" href="seg-5-compare-KR.html"><h3>비교</h3><p>표 하나와 같은 tile의 두 답</p></a>
+</div>
+<h3 style="color:var(--trk)">Cell tracking</h3>
+<div class="cards">
+  <a class="card" href="trk-1-problem-KR.html"><h3>문제</h3><p>이동, 분열, 사라짐, 합쳐짐</p></a>
+  <a class="card" href="trk-2-utrack-KR.html"><span class="yr">2008</span><h3>u-track (LAP)</h3><p>cost 표에서 최적 짝짓기, 그다음 끊긴 조각 잇기</p></a>
+  <a class="card" href="trk-3-btrack-KR.html"><span class="yr">2021</span><h3>btrack</h3><p>Kalman 예측 + 가설 최적화로 lineage</p></a>
+  <a class="card" href="trk-4-trackastra-KR.html"><span class="yr">2024</span><h3>Trackastra</h3><p>transformer가 '누가 누구와 이어지나'를 학습</p></a>
+  <a class="card" href="trk-5-ultrack-KR.html"><span class="yr">2025</span><h3>Ultrack</h3><p>segmentation 후보 중 시간으로 맞는 것을 고른다</p></a>
+</div>
+<h3 style="color:var(--ctr)">Contour tracking</h3>
+<div class="cards">
+  <a class="card" href="ctr-1-problem-KR.html"><h3>문제</h3><p>경계 점의 대응과 protrusion · retraction 속도</p></a>
+  <a class="card" href="ctr-2-mechanical-KR.html"><span class="yr">2006</span><h3>Mechanical model</h3><p>점은 경계에 수직으로 움직인다고 정의</p></a>
+  <a class="card" href="ctr-3-jang2023-KR.html"><span class="yr">2023</span><h3>DL contour tracking</h3><p>cross attention + cycle · mechanical loss, label 없이</p></a>
+  <a class="card" href="ctr-4-point-tracking-KR.html"><span class="yr">2020–24</span><h3>Point tracking</h3><p>RAFT → PIPs → TAPIR → CoTracker3</p></a>
+</div>
+
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag">연표</span>발표 연도</figcaption>
+  <div class="fig-body" data-fig="timeline"></div>
+  <p class="fig-note">점을 누르면 그 page로 간다 (회색 = 배경 지식, page 없음).</p>
+</figure>
+
+<h2>그림 읽는 법</h2>
+<ul class="sum">
+  <li><span class="tag real">실제 계산</span> model의 실제 규칙이나 공식 weight로 계산한 그림. 입력 영상은 합성 예다.</li>
+  <li><span class="tag ill">그림용</span> 원리를 보이려고 만든 그림. 숫자는 진짜 model 값이 아니다.</li>
+  <li>숫자는 각 논문에서 옮겼고, page 끝에 출처가 있다. 논문의 그림은 복사하지 않았다.</li>
+</ul>
+<nav class="pn"><span></span><a class="next" href="seg-1-problem-KR.html"><small>다음 → · Segmentation</small>문제</a></nav>
+</main>
+<footer>그림은 모두 이 site에서 새로 그린 것이고, 영상은 합성 예입니다. 논문의 그림을 복사하지 않았습니다.</footer>
+<script src="assets/scene.js"></script>
+<script src="assets/cs.js"></script>
+<script src="assets/index.js"></script>
+</body>
+</html>

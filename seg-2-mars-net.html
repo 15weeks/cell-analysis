@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MARS-Net: the cell edge, to the pixel · Cell analysis models, drawn</title>
+<link rel="stylesheet" href="assets/cs.css">
+</head>
+<body data-stage="seg" data-slug="seg-2-mars-net">
+<header class="top"><div class="top-in"><div class="top-row"><a class="brand" href="index.html">Cell analysis models, drawn</a><span class="spacer"></span><a class="lang" href="seg-2-mars-net-KR.html">한국어</a></div><nav class="stages"><a class="stage-tab" data-s="home" href="index.html">Home</a><a class="stage-tab on" data-s="seg" href="seg-1-problem.html">Segmentation</a><a class="stage-tab" data-s="trk" href="trk-1-problem.html">Cell tracking</a><a class="stage-tab" data-s="ctr" href="ctr-1-problem.html">Contour tracking</a></nav><nav class="chips"><a class="chip" href="seg-1-problem.html">The problem</a><a class="chip on" href="seg-2-mars-net.html">MARS-Net</a><a class="chip" href="seg-3-cellpose.html">Cellpose</a><a class="chip" href="seg-4-cellpose-sam.html">Cellpose-SAM</a><a class="chip" href="seg-5-compare.html">Comparison</a></nav></div></header>
+<main>
+<p class="kicker">SEGMENTATION · 2</p>
+<h1>MARS-Net: the cell edge, to the pixel</h1>
+<p class="lead">Jang et al., Cell Reports Methods 2021. A VGG19 + U-Net trained on several kinds of microscopy together.</p>
+
+<div class="big">The output is one 'cell probability' map. The edges are precise, but two touching cells come out as one blob.
+<small>The goal was measuring shape change (morphodynamics), so the position of the cell edge mattered most.</small></div>
+
+<h2><span class="n">1</span>Architecture: an ImageNet-trained VGG19 + a U-Net decoder</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag">architecture · for a 256 × 256 input</span>The U shape: see while shrinking, draw while growing</figcaption>
+  <div class="fig-body" data-fig="arch"></div>
+  <p class="fig-note">Tap a box to see that stage's size. The left side (encoder) is the conv part of VGG19 pre-trained on ImageNet photos; the right side (decoder) doubles the size each step and concatenates the same-size encoder output (skip). A final 1 × 1 conv + sigmoid gives a 0–1 probability. Dropout reduces overfitting.</p>
+</figure>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">real sizes</span>Deeper layers see wider; skips bring the sharpness back</figcaption>
+  <div class="fig-body" data-fig="rf"></div>
+  <p class="fig-note">One pixel of the deepest block5 sees 252 × 252 px (wide context: 'is this a cell?'), but it stands for 16 × 16 input pixels, so its position is blurry. Through the skips the decoder gets back block1's 1-px detail and draws a sharp edge.</p>
+</figure>
+
+<h2><span class="n">2</span>From probability map to cells: touching cells are the problem</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag ill">synthetic image · illustrative probability map</span>Move the threshold and count the blobs</figcaption>
+  <div class="fig-body" data-fig="thr"></div>
+  <p class="fig-note">Pixels with probability ≥ threshold are grouped into connected blobs. The gap between two touching cells is also 'cell', so its probability is high and they merge. A very high threshold may split them, but then every cell shrinks. Separating cells one by one is not the problem MARS-Net set out to solve.</p>
+</figure>
+
+<h2><span class="n">3</span>Training on several microscopes together</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag">diagram</span>Three kinds of movie → one model</figcaption>
+  <div class="fig-body">
+  <svg viewBox="0 0 900 200" role="img" aria-label="MARS-Net training data" style="width:100%;height:auto">
+    <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+    <g font-size="14" fill="var(--ink)">
+      <rect x="20" y="14" width="250" height="48" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="145" y="44" text-anchor="middle">phase contrast</text>
+      <rect x="20" y="76" width="250" height="48" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="145" y="106" text-anchor="middle">spinning-disk confocal</text>
+      <rect x="20" y="138" width="250" height="48" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="145" y="168" text-anchor="middle">TIRF</text>
+      <path d="M270 38 L380 92" stroke="var(--muted)" marker-end="url(#a2)"/><path d="M270 100 L380 100" stroke="var(--muted)" marker-end="url(#a2)"/><path d="M270 162 L380 108" stroke="var(--muted)" marker-end="url(#a2)"/>
+      <rect x="384" y="62" width="220" height="76" rx="12" fill="var(--segw)" stroke="var(--seg)" stroke-width="2"/>
+      <text x="494" y="95" text-anchor="middle" font-weight="700">MARS-Net</text><text x="494" y="118" text-anchor="middle" fill="var(--sub)" font-size="13">transfer learning + joint training</text>
+      <path d="M604 100 L660 100" stroke="var(--muted)" marker-end="url(#a2)"/>
+      <rect x="664" y="62" width="220" height="76" rx="12" fill="var(--card)" stroke="var(--line)"/>
+      <text x="774" y="95" text-anchor="middle">more accurate edges</text><text x="774" y="118" text-anchor="middle" fill="var(--sub)" font-size="13">than one-type training</text>
+    </g>
+  </svg>
+  </div>
+  <p class="fig-note">Fluorescence is noisy because of light damage; phase contrast is gentle on cells but has a halo. A model trained on several types together located edges more accurately than models trained on one type.</p>
+</figure>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">paper numbers</span>High edge F1 from few training frames</figcaption>
+  <div class="fig-body" data-fig="f1"></div>
+  <p class="fig-note">Five phase-contrast PtK1 cell movies (200 frames, 5 s apart); train without one movie and test on it. Metric = F1 of edge localisation.</p>
+</figure>
+
+<ul class="sum">
+  <li>MARS-Net = an ImageNet-trained VGG19 encoder + a U-Net decoder + dropout. The output is one probability map.</li>
+  <li>Thanks to the skips it combines wide context with 1-px position, so edges are precise.</li>
+  <li>Being binary (cell / background), it does not separate touching cells. That needs the Cellpose approach on the next page.</li>
+</ul>
+<p class="src">Source: J. Jang, C. Wang, X. Zhang, H. J. Choi, X. Pan, B. Lin, Y. Yu, C. Whittle, M. Ryan, Y. Chen, K. Lee, “A deep learning-based segmentation pipeline for profiling cellular morphodynamics using multiple types of live cell microscopy”, Cell Reports Methods 1(7) (2021), <a href="https://doi.org/10.1016/j.crmeth.2021.100105">doi:10.1016/j.crmeth.2021.100105</a> · code <a href="https://github.com/kleelab-bch/MARS-Net">github.com/kleelab-bch/MARS-Net</a></p>
+<nav class="pn"><a class="prev" href="seg-1-problem.html"><small>← Previous · Segmentation</small>The problem</a><a class="next" href="seg-3-cellpose.html"><small>Next → · Segmentation</small>Cellpose</a></nav>
+</main>
+<footer>Every figure was drawn for this site and every image is a synthetic example; no figure is copied from the papers.</footer>
+<script src="assets/scene.js"></script>
+<script src="assets/cs.js"></script>
+<script src="assets/seg2.js"></script>
+</body>
+</html>

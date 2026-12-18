@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mechanical model: define that edge points move normal to the edge · Cell analysis models, drawn</title>
+<link rel="stylesheet" href="assets/cs.css">
+</head>
+<body data-stage="ctr" data-slug="ctr-2-mechanical">
+<header class="top"><div class="top-in"><div class="top-row"><a class="brand" href="index.html">Cell analysis models, drawn</a><span class="spacer"></span><a class="lang" href="ctr-2-mechanical-KR.html">한국어</a></div><nav class="stages"><a class="stage-tab" data-s="home" href="index.html">Home</a><a class="stage-tab" data-s="seg" href="seg-1-problem.html">Segmentation</a><a class="stage-tab" data-s="trk" href="trk-1-problem.html">Cell tracking</a><a class="stage-tab on" data-s="ctr" href="ctr-1-problem.html">Contour tracking</a></nav><nav class="chips"><a class="chip" href="ctr-1-problem.html">The problem</a><a class="chip on" href="ctr-2-mechanical.html">Mechanical model</a><a class="chip" href="ctr-3-jang2023.html">DL contour tracking</a><a class="chip" href="ctr-4-point-tracking.html">Point tracking</a></nav></div></header>
+<main>
+<p class="kicker">CONTOUR TRACKING · 2</p>
+<h1>Mechanical model: define that edge points move normal to the edge</h1>
+<p class="lead">Machacek & Danuser, Biophysical Journal 2006. A classic method that settles the undefined 'same point' question with one definition.</p>
+
+<div class="big">Virtual edge markers are defined to move continuously normal to the edge. The path length = protrusion (+) or retraction (−).
+<small>The continuous motion between frames is rebuilt with a level set method (cheaper approximations suffice for simpler motion), and velocities sampled densely along the edge are collected in a space–time chart.</small></div>
+
+<h2><span class="n">1</span>The simplest form: where the normal line meets the next outline</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">synthetic movie · real computation</span>Normal directions and matching to the next outline</figcaption>
+  <div class="fig-body" data-fig="normal"></div>
+  <p class="fig-note">Dots = 48 markers at equal spacing along the edge at frame t. Grey lines = each marker's normal (the line perpendicular to the edge). The signed distance to where that line meets the next outline (dashed) is the velocity (outward +, inward −). Tap a dot to zoom in.</p>
+</figure>
+
+<h2><span class="n">2</span>Between frames, continuously: the level set</h2>
+<p>Treat the edge as the zero line of a signed-distance map (inside −, outside +). Blending the maps of two frames little by little gives a continuous in-between edge. At every small step the marker moves along the normal of the edge at that moment.</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">synthetic outlines · real computation (simple version)</span>One jump vs 20 small normal steps</figcaption>
+  <div class="fig-body" data-fig="levelset"></div>
+  <p class="fig-note">The two signed-distance maps are blended linearly (20 steps); at each step a marker moves along the current edge's normal to the next edge. Thin lines = level lines (5 px apart). This is not the paper's code but a simple version of the same idea. With a small frame gap the result matches the one-jump point (hollow circle): for simple motion a cheap approximation is enough. With a large gap the two part ways on the flanks of the protrusion.</p>
+</figure>
+
+<h2><span class="n">3</span>Stack it along the edge: the space–time velocity map</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">synthetic movie · real computation</span>Carry 120 markers from frame to frame and stack their velocities into a map</figcaption>
+  <div class="fig-body" data-fig="map"></div>
+  <p class="fig-note">Markers start at frame 0 and move to the next edge frame by frame with the section-1 method. Colour = the signed step length. The button swaps in the normal part of the toy truth: nearly the same.</p>
+</figure>
+<p>With such maps the paper found three states in epithelial cell protrusion.</p>
+<div class="grid3">
+  <div class="card"><h3>I-state</h3><p>Long stretches of edge move together in protrusion–retraction cycles.</p></div>
+  <div class="card"><h3>V-state</h3><p>Random protrusion bursts that spread to both sides as waves.</p></div>
+  <div class="card"><h3>λ-state</h3><p>With PAK inhibited: continuous protrusion, now and then broken by ruffles.</p></div>
+</div>
+<p>Cells switch between the I and V states depending on the level of Rac1 activation (paper Abstract).</p>
+
+<h2><span class="n">4</span>What this definition misses: an edge that slides sideways</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">synthetic movie · real computation</span>Top stretch: toy truth vs normal-definition markers</figcaption>
+  <div class="fig-body" data-fig="slide"></div>
+  <p class="fig-note">In the top stretch the shape stays and only the edge material moves sideways (toy truth, ●). The normal-definition markers (○) stay put because the outline did not move, and the velocity map keeps a 0. Whether a real cell's edge has such tangential motion cannot be read from the outline alone; this definition simply sets it to 'none'.</p>
+</figure>
+
+<ul class="sum">
+  <li>Definition: virtual edge markers move normal to the edge. Velocity = signed path length (+ protrusion, − retraction).</li>
+  <li>The continuous motion between frames is rebuilt with a level set; for simple motion a single normal-line jump is almost the same.</li>
+  <li>Result = a space–time velocity map. The paper used it to tell three protrusion states (I, V, λ) apart.</li>
+  <li>Limit: motion that slides along the edge (tangential) is zero by definition. DL contour tracking (next page) uses this model as a baseline and turns the normal idea into a loss.</li>
+</ul>
+<p class="src">Source: M. Machacek, G. M. Danuser, “Morphodynamic Profiling of Protrusion Phenotypes”, Biophysical Journal 90(4), 1439–1452 (2006), <a href="https://doi.org/10.1529/biophysj.105.070383">doi:10.1529/biophysj.105.070383</a> (method and results from the Abstract)</p>
+<nav class="pn"><a class="prev" href="ctr-1-problem.html"><small>← Previous · Contour tracking</small>The problem</a><a class="next" href="ctr-3-jang2023.html"><small>Next → · Contour tracking</small>DL contour tracking</a></nav>
+</main>
+<footer>Every figure was drawn for this site and every image is a synthetic example; no figure is copied from the papers.</footer>
+<script src="assets/cs.js"></script>
+<script src="assets/ctrdata.js"></script>
+<script src="assets/ctr2.js"></script>
+</body>
+</html>

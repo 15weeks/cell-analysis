@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MARS-Net: 셀 가장자리를 pixel 단위로 · 셀 분석 model 그림책</title>
+<link rel="stylesheet" href="assets/cs.css">
+</head>
+<body data-stage="seg" data-slug="seg-2-mars-net">
+<header class="top"><div class="top-in"><div class="top-row"><a class="brand" href="index-KR.html">셀 분석 model 그림책</a><span class="spacer"></span><a class="lang" href="seg-2-mars-net.html">English</a></div><nav class="stages"><a class="stage-tab" data-s="home" href="index-KR.html">처음</a><a class="stage-tab on" data-s="seg" href="seg-1-problem-KR.html">Segmentation</a><a class="stage-tab" data-s="trk" href="trk-1-problem-KR.html">Cell tracking</a><a class="stage-tab" data-s="ctr" href="ctr-1-problem-KR.html">Contour tracking</a></nav><nav class="chips"><a class="chip" href="seg-1-problem-KR.html">문제</a><a class="chip on" href="seg-2-mars-net-KR.html">MARS-Net</a><a class="chip" href="seg-3-cellpose-KR.html">Cellpose</a><a class="chip" href="seg-4-cellpose-sam-KR.html">Cellpose-SAM</a><a class="chip" href="seg-5-compare-KR.html">비교</a></nav></div></header>
+<main>
+<p class="kicker">SEGMENTATION · 2</p>
+<h1>MARS-Net: 셀 가장자리를 pixel 단위로</h1>
+<p class="lead">Jang et al., Cell Reports Methods 2021. 여러 종류의 현미경 영상으로 함께 학습한 VGG19 + U-Net.</p>
+
+<div class="big">출력은 pixel마다 '셀일 확률' 한 장. 경계가 정밀하다. 하지만 붙은 두 셀은 한 덩어리로 나온다.
+<small>목적은 셀 모양 변화 (morphodynamics) 측정. 그래서 셀 가장자리의 위치가 가장 중요했다.</small></div>
+
+<h2><span class="n">1</span>구조: ImageNet으로 배운 VGG19 + U-Net decoder</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag">구조도 · 256 × 256 입력 기준</span>U자 모양: 줄이며 보고, 키우며 그린다</figcaption>
+  <div class="fig-body" data-fig="arch"></div>
+  <p class="fig-note">상자를 누르면 그 단계의 크기가 나온다. 왼쪽 (encoder)은 ImageNet 사진으로 미리 학습한 VGG19의 conv 부분, 오른쪽 (decoder)은 크기를 2배씩 키우며 같은 크기의 encoder 출력을 이어 붙인다 (skip). 마지막 1 × 1 conv + sigmoid가 0–1 확률을 낸다. dropout으로 과적합을 줄인다.</p>
+</figure>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">실제 크기</span>깊어질수록 넓게 본다, skip이 또렷함을 되돌린다</figcaption>
+  <div class="fig-body" data-fig="rf"></div>
+  <p class="fig-note">가장 깊은 block5의 한 pixel은 252 × 252 px를 본다 (넓은 맥락: '여기가 셀인가'). 대신 그 pixel 하나가 입력의 16 × 16 px를 대표해 위치가 흐리다. decoder가 skip으로 block1의 1 px 정보를 다시 받아 경계를 또렷하게 그린다.</p>
+</figure>
+
+<h2><span class="n">2</span>확률 지도에서 셀로: 붙은 셀이 문제</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag ill">합성 영상 · 그림용 확률 지도</span>threshold를 움직여 덩어리 세기</figcaption>
+  <div class="fig-body" data-fig="thr"></div>
+  <p class="fig-note">확률 ≥ threshold인 pixel을 이어진 덩어리끼리 묶는다. 붙은 두 셀 사이도 '셀'이라 확률이 높아 한 덩어리가 된다. threshold를 아주 높이면 떨어지기도 하지만, 그때는 모든 셀이 작아진다. 셀을 하나씩 나누는 일은 MARS-Net이 풀려던 문제가 아니다.</p>
+</figure>
+
+<h2><span class="n">3</span>여러 현미경을 함께 학습</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag">그림</span>세 종류의 movie → model 하나</figcaption>
+  <div class="fig-body">
+  <svg viewBox="0 0 900 200" role="img" aria-label="MARS-Net training data" style="width:100%;height:auto">
+    <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+    <g font-size="14" fill="var(--ink)">
+      <rect x="20" y="14" width="250" height="48" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="145" y="44" text-anchor="middle">phase contrast</text>
+      <rect x="20" y="76" width="250" height="48" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="145" y="106" text-anchor="middle">spinning-disk confocal</text>
+      <rect x="20" y="138" width="250" height="48" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="145" y="168" text-anchor="middle">TIRF</text>
+      <path d="M270 38 L380 92" stroke="var(--muted)" marker-end="url(#a2)"/><path d="M270 100 L380 100" stroke="var(--muted)" marker-end="url(#a2)"/><path d="M270 162 L380 108" stroke="var(--muted)" marker-end="url(#a2)"/>
+      <rect x="384" y="62" width="220" height="76" rx="12" fill="var(--segw)" stroke="var(--seg)" stroke-width="2"/>
+      <text x="494" y="95" text-anchor="middle" font-weight="700">MARS-Net</text><text x="494" y="118" text-anchor="middle" fill="var(--sub)" font-size="13">transfer learning + 함께 학습</text>
+      <path d="M604 100 L660 100" stroke="var(--muted)" marker-end="url(#a2)"/>
+      <rect x="664" y="62" width="220" height="76" rx="12" fill="var(--card)" stroke="var(--line)"/>
+      <text x="774" y="95" text-anchor="middle">더 정확한 가장자리</text><text x="774" y="118" text-anchor="middle" fill="var(--sub)" font-size="13">한 종류만 학습한 것보다</text>
+    </g>
+  </svg>
+  </div>
+  <p class="fig-note">fluorescence는 빛 손상 때문에 noise가 많고, phase contrast는 셀에 부드럽지만 halo가 있다. 여러 종류를 함께 학습한 model이 한 종류만 학습한 model보다 가장자리 위치를 더 정확히 찾았다.</p>
+</figure>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">논문 숫자</span>적은 학습 frame으로도 높은 가장자리 F1</figcaption>
+  <div class="fig-body" data-fig="f1"></div>
+  <p class="fig-note">phase contrast PtK1 셀 movie 5개 (200 frame, 5 s 간격), movie 하나를 빼고 학습해 그 movie로 시험. 척도 = 가장자리 위치의 F1.</p>
+</figure>
+
+<ul class="sum">
+  <li>MARS-Net = ImageNet으로 배운 VGG19 encoder + U-Net decoder + dropout. 출력은 확률 지도 한 장.</li>
+  <li>skip 덕분에 넓은 맥락과 1 px 위치를 함께 써서 가장자리가 정밀하다.</li>
+  <li>binary (셀 / 배경)라서 붙은 셀은 나누지 않는다. 나누려면 다음 page의 Cellpose 방식이 필요하다.</li>
+</ul>
+<p class="src">출처: J. Jang, C. Wang, X. Zhang, H. J. Choi, X. Pan, B. Lin, Y. Yu, C. Whittle, M. Ryan, Y. Chen, K. Lee, “A deep learning-based segmentation pipeline for profiling cellular morphodynamics using multiple types of live cell microscopy”, Cell Reports Methods 1(7) (2021), <a href="https://doi.org/10.1016/j.crmeth.2021.100105">doi:10.1016/j.crmeth.2021.100105</a> · code <a href="https://github.com/kleelab-bch/MARS-Net">github.com/kleelab-bch/MARS-Net</a></p>
+<nav class="pn"><a class="prev" href="seg-1-problem-KR.html"><small>← 이전 · Segmentation</small>문제</a><a class="next" href="seg-3-cellpose-KR.html"><small>다음 → · Segmentation</small>Cellpose</a></nav>
+</main>
+<footer>그림은 모두 이 site에서 새로 그린 것이고, 영상은 합성 예입니다. 논문의 그림을 복사하지 않았습니다.</footer>
+<script src="assets/scene.js"></script>
+<script src="assets/cs.js"></script>
+<script src="assets/seg2.js"></script>
+</body>
+</html>

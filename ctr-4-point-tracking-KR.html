@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Point tracking (TAP): 영상 속 아무 점이나 따라가는 도구 · 셀 분석 model 그림책</title>
+<link rel="stylesheet" href="assets/cs.css">
+</head>
+<body data-stage="ctr" data-slug="ctr-4-point-tracking">
+<header class="top"><div class="top-in"><div class="top-row"><a class="brand" href="index-KR.html">셀 분석 model 그림책</a><span class="spacer"></span><a class="lang" href="ctr-4-point-tracking.html">English</a></div><nav class="stages"><a class="stage-tab" data-s="home" href="index-KR.html">처음</a><a class="stage-tab" data-s="seg" href="seg-1-problem-KR.html">Segmentation</a><a class="stage-tab" data-s="trk" href="trk-1-problem-KR.html">Cell tracking</a><a class="stage-tab on" data-s="ctr" href="ctr-1-problem-KR.html">Contour tracking</a></nav><nav class="chips"><a class="chip" href="ctr-1-problem-KR.html">문제</a><a class="chip" href="ctr-2-mechanical-KR.html">Mechanical model</a><a class="chip" href="ctr-3-jang2023-KR.html">DL contour tracking</a><a class="chip on" href="ctr-4-point-tracking-KR.html">Point tracking</a></nav></div></header>
+<main>
+<style>
+.ctr4 .tl-card { margin-top: 10px; }
+.ctr4 .tl-card h3 { margin: 0 0 2px; font-size: 18px; }
+.ctr4 .tl-card ul { margin: 6px 0 0; padding-left: 20px; font-size: 15.5px; color: var(--sub); }
+.ctr4 .tl-card li { margin: 3px 0; }
+</style>
+<div class="ctr4">
+<p class="kicker">CONTOUR TRACKING · 4</p>
+<h1>Point tracking (TAP): 영상 속 아무 점이나 따라가는 도구</h1>
+<p class="lead">RAFT (2020)에서 CoTracker3 (2024)까지. 자연 영상에서 빠르게 발전한 일반 도구와, 그것이 셀 경계 점에 잘 맞지 않는 이유.</p>
+
+<div class="big">query 점의 feature를 다음 frame의 모든 pixel과 비교해 가장 닮은 곳을 찾는다 (correlation). 이 계보는 그 위에 여러 frame, 여러 점, 실제 영상 학습을 차례로 더했다.
+<small>셀 경계 점은 국소 texture가 약해서 '가장 닮은 곳'이 경계를 따라 길게 퍼진다. Jang 2023은 optical flow와 point set tracking이 셀의 유동성 때문에 맞지 않는다고 적었다.</small></div>
+
+<h2><span class="n">1</span>계보: 2-frame flow에서 '아무 점이나 따라가기'까지</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag ill">그림용</span>다섯 걸음 (누르면 설명)</figcaption>
+  <div class="fig-body" data-fig="timeline"></div>
+  <p class="fig-note">작은 그림은 생각을 나타낸 것이다: RAFT = 두 frame의 모든 pixel 쌍 비교, PIPs = 8 frame 창을 지나는 길 (회색 = 가림), TAP-Vid = 정답에서 거리 threshold, TAPIR = frame마다 따로 찾은 뒤 정리, CoTracker3 = 여러 점을 함께.</p>
+</figure>
+
+<h2><span class="n">2</span>핵심 부품: 닮은 정도 (correlation) 지도</h2>
+<p>RAFT는 pixel마다 feature를 뽑고, 두 frame의 모든 pixel 쌍의 닮은 정도를 4D correlation volume (여러 scale)으로 만든다. 그다음 recurrent unit이 이 volume을 조회하며 flow를 여러 번 고친다. 아래 그림은 query 하나에 대한 그 volume의 한 장 (2D)이다.</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">합성 영상 · 실제 계산</span>query 하나를 다음 frame의 모든 pixel과 비교</figcaption>
+  <div class="fig-body" data-fig="corr"></div>
+  <p class="fig-note">무늬가 많은 합성 영상 (흐리게 한 random noise), 다음 frame = (+6, −4) px 옮긴 것 + 새 noise. feature 대신 7 × 7 patch 자체를 쓴다 (RAFT는 CNN으로 feature를 배운다). 색 = 정규화 상관 (0.5 넘는 곳만, 노랄수록 닮음). ▶를 누르면 비교가 한 줄씩 채워진다. 왼쪽 영상을 누르면 query가 바뀐다.</p>
+</figure>
+
+<h2><span class="n">3</span>셀 경계 점에서는: 닮은 곳이 한 곳이 아니다</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">합성 movie · 실제 계산</span>같은 계산을 셀 경계 점에 하면</figcaption>
+  <div class="fig-body" data-fig="cellcorr"></div>
+  <p class="fig-note">contour tracking page들의 합성 movie (phase contrast 비슷한 영상). 9 × 9 patch의 정규화 상관. 경계 점의 query는 다음 frame 경계 전체를 따라 높은 값을 낸다: 한 점으로 정해지지 않는다. 위쪽 slide 점은 가장 닮은 곳이 거의 제자리다 (모양이 그대로이므로). 하지만 toy 정답 (◆)은 옆으로 갔다.</p>
+</figure>
+
+<h2><span class="n">4</span>TAP-Vid로 재기</h2>
+<p>TAP-Vid 척도 세 가지: OA (occlusion accuracy, 가림 예측이 맞은 비율), &lt;δ<sub>avg</sub> (영상을 256 × 256으로 맞춘 뒤, 보이는 점이 정답에서 1, 2, 4, 8, 16 px 안에 든 비율을 다섯 threshold로 평균), AJ (average Jaccard, 위치와 가림을 함께 보는 Jaccard를 threshold별로 평균).</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">실제 규칙 · 논문 숫자</span>threshold 다섯 개와 TAP-Vid DAVIS의 AJ</figcaption>
+  <div class="fig-body" data-fig="tapvid"></div>
+  <p class="fig-note">왼쪽: 예측 점 (●)을 끌어 보라. 원 = 1, 2, 4, 8, 16 px (256 × 256 기준). 점 하나가 든 원의 비율이 그 점의 &lt;δ 값이다 (실제 척도는 모든 보이는 점에서 평균). 오른쪽: CoTracker3 논문 Table 1의 TAP-Vid DAVIS AJ. CoTracker3 online은 Kubric + 실제 video 15k개로 학습.</p>
+</figure>
+
+<ul class="sum">
+  <li>RAFT (2-frame flow, 모든 pixel 쌍의 correlation) → PIPs (8 frame 창의 trajectory) → TAP-Vid (TAP 정의와 benchmark) → TAPIR (frame마다 찾고 정리) → CoTracker3 (점들을 함께, 실제 영상 pseudo-label).</li>
+  <li>공통 부품 = query feature와 다른 frame의 닮은 정도 지도. 무늬가 뚜렷하면 peak가 하나로 선다.</li>
+  <li>셀 경계 점은 texture가 약해 닮은 곳이 경계를 따라 퍼지고, 모양이 그대로인 채 미끄러지는 경계는 '안 움직임'으로 보인다.</li>
+  <li>그래도 쓸모: SA는 TAP-Vid의 &lt;δ와 같은 'threshold 안 비율' 척도이고, CoTracker3의 pseudo-label 학습은 label 없는 영상에 쓰는 방법이다.</li>
+</ul>
+<p class="src">출처: Z. Teed, J. Deng, “RAFT: Recurrent All-Pairs Field Transforms for Optical Flow”, ECCV 2020, <a href="https://arxiv.org/abs/2003.12039">arXiv:2003.12039</a> · A. W. Harley, Z. Fang, K. Fragkiadaki, “Particle Video Revisited: Tracking Through Occlusions Using Point Trajectories”, ECCV 2022, <a href="https://arxiv.org/abs/2204.04153">arXiv:2204.04153</a> · C. Doersch, A. Gupta, L. Markeeva, A. Recasens, L. Smaira, Y. Aytar, J. Carreira, A. Zisserman, Y. Yang, “TAP-Vid: A Benchmark for Tracking Any Point in a Video”, NeurIPS 2022 Datasets and Benchmarks, <a href="https://arxiv.org/abs/2211.03726">arXiv:2211.03726</a> · C. Doersch, Y. Yang, M. Vecerik, D. Gokay, A. Gupta, Y. Aytar, J. Carreira, A. Zisserman, “TAPIR: Tracking Any Point with per-frame Initialization and temporal Refinement”, ICCV 2023, <a href="https://arxiv.org/abs/2306.08637">arXiv:2306.08637</a> · N. Karaev, I. Makarov, J. Wang, N. Neverova, A. Vedaldi, C. Rupprecht, “CoTracker3: Simpler and Better Point Tracking by Pseudo-Labelling Real Videos”, ICCV 2025 (arXiv 2024), <a href="https://arxiv.org/abs/2410.11831">arXiv:2410.11831</a> · J. Jang, K. Lee, T.-K. Kim, CVPR 2023, <a href="https://arxiv.org/abs/2303.08364">arXiv:2303.08364</a> (셀 경계에 대한 문장, Abstract)</p>
+</div>
+<nav class="pn"><a class="prev" href="ctr-3-jang2023-KR.html"><small>← 이전 · Contour tracking</small>DL contour tracking</a><span></span></nav>
+</main>
+<footer>그림은 모두 이 site에서 새로 그린 것이고, 영상은 합성 예입니다. 논문의 그림을 복사하지 않았습니다.</footer>
+<script src="assets/cs.js"></script>
+<script src="assets/ctrdata.js"></script>
+<script src="assets/ctr4.js"></script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>btrack: 예측하고, 확률로 잇고, hypothesis 전체에서 고른다 · 셀 분석 model 그림책</title>
+<link rel="stylesheet" href="assets/cs.css">
+</head>
+<body data-stage="trk" data-slug="trk-3-btrack">
+<header class="top"><div class="top-in"><div class="top-row"><a class="brand" href="index-KR.html">셀 분석 model 그림책</a><span class="spacer"></span><a class="lang" href="trk-3-btrack.html">English</a></div><nav class="stages"><a class="stage-tab" data-s="home" href="index-KR.html">처음</a><a class="stage-tab" data-s="seg" href="seg-1-problem-KR.html">Segmentation</a><a class="stage-tab on" data-s="trk" href="trk-1-problem-KR.html">Cell tracking</a><a class="stage-tab" data-s="ctr" href="ctr-1-problem-KR.html">Contour tracking</a></nav><nav class="chips"><a class="chip" href="trk-1-problem-KR.html">문제</a><a class="chip" href="trk-2-utrack-KR.html">u-track (LAP)</a><a class="chip on" href="trk-3-btrack-KR.html">btrack</a><a class="chip" href="trk-4-trackastra-KR.html">Trackastra</a><a class="chip" href="trk-5-ultrack-KR.html">Ultrack</a></nav></div></header>
+<main>
+<style>
+.trk-read { min-height: 3.2em; }
+</style>
+<p class="kicker">CELL TRACKING · 3</p>
+<h1>btrack: 예측하고, 확률로 잇고, hypothesis 전체에서 고른다</h1>
+<p class="lead">Ulicna et al., Frontiers in Computer Science 2021. 분열을 거쳐 여러 세대의 lineage tree를 복원하는 Bayesian cell tracking.</p>
+
+<div class="big">셀마다 motion model (Kalman filter)이 '다음 frame에 어디쯤, 얼마나 확실하게'를 예측한다. 새 detection은 그 예측에 맞는 정도를 확률로 바꿔 잇는다. 마지막에 track 조각 (tracklet)의 시작 · 끝 · 이음 · 분열 hypothesis 중 전체 확률이 가장 큰 조합을 고른다.
+<small>위치만 보면 가까이 지나가는 두 셀을 헷갈리기 쉽다. 속도와 uncertainty를 같이 들고 다니면 누가 어디로 갈지, detection이 빠졌을 때 어디까지 찾아야 할지 안다.</small></div>
+
+<h2><span class="n">1</span>motion model: Kalman filter의 predict → update</h2>
+<p>상태 = (x, y, vx, vy). predict: 위치에 속도를 더하고, uncertainty 타원을 키운다 (속도가 조금 바뀔 수 있으니까). update: detection이 오면 예측과 detection을 각자의 uncertainty에 따라 섞는다 (Kalman gain). 그러면 타원이 줄어든다. detection이 없으면 update가 없고, 타원은 큰 채로 다음 predict에서 더 커진다.</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">합성 movie · 실제 계산</span>셀 6을 따라가는 Kalman filter (frame 5에 gap)</figcaption>
+  <div class="fig-body" data-fig="kalman"></div>
+  <p class="fig-note">점선 주황 타원 = predict 뒤 '여기쯤 있을 것' (95%), 초록 타원 = update 뒤. 처음 몇 frame은 속도를 몰라 타원이 크다. gap에서는 update가 없어 σ가 한 번 더 커진다. 이 예의 값: detection noise 0.6, q = 속도 변화의 크기.</p>
+</figure>
+
+<h2><span class="n">2</span>확률로 잇기: 가까이 지나가는 두 셀</h2>
+<p>track마다 예측 (점과 타원)이 있으면, 새 detection마다 '이 track에서 나왔을 확률'을 계산할 수 있다. 어느 detection에도 맞지 않으면 '놓침' 확률이 커진다. 위치만 쓰면 셀 3의 예측이 그 자리에 머물러, 셀 2가 들어온 자리를 가장 그럴듯하다고 본다.</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">합성 movie · 실제 계산</span>frame 6 → 7: 두 track, 두 detection, 확률 matrix</figcaption>
+  <div class="fig-body" data-fig="belief"></div>
+  <p class="fig-note">행마다 합 = 100%. 확률 = 예측 타원 아래의 Gaussian density (멀수록 작다)를 행 안에서 나눈 값. '놓침'은 넓은 장에 고르게 퍼진 작은 density로 둔 이 예의 값이다.</p>
+</figure>
+
+<h2><span class="n">3</span>hypothesis 전체에서 고르기 → lineage tree</h2>
+<p>btrack은 먼저 분열 없이 확실한 조각 (tracklet)을 만든다. 그다음 조각의 시작과 끝마다 가능한 설명을 hypothesis로 늘어놓는다: 여기서 새로 시작 (init), 여기서 끝 (term), 앞 조각과 gap을 건너 이음 (link), 한 조각이 두 조각으로 갈라짐 (branch = 분열), 잘못된 detection (false positive). 모든 시작과 끝이 정확히 한 번씩 설명되는 조합 중 확률의 곱이 가장 큰 것을 integer programming으로 고른다.</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">합성 movie · 실제 계산 (점수 규칙은 단순화)</span>tracklet, hypothesis, 가장 좋은 조합</figcaption>
+  <div class="fig-body" data-fig="hyp"></div>
+  <p class="fig-note">이 예의 점수: link = Kalman 예측과 다음 조각 시작의 거리로, branch = 끝 frame의 셀이 둥글게 커졌으면 (분열 직전 모양) 0.8. 붙어서 합쳐진 셀 4, 5는 여기서 뺐다 (Ultrack page에서 다룬다). 작은 예라 모든 조합을 직접 따졌다.</p>
+</figure>
+
+<ul class="sum">
+  <li>Kalman filter: predict (속도만큼 옮기고 uncertainty를 키움) → update (detection으로 당기고 줄임). detection이 빠지면 predict만 한다.</li>
+  <li>연결 = 확률: 예측 타원 아래의 density. 속도를 알면 가까이 지나가는 두 셀도 확실하게 갈린다.</li>
+  <li>마지막에 시작 · 끝 · link · branch · FP hypothesis 중 가장 그럴듯한 조합을 전체로 골라 lineage tree를 만든다.</li>
+  <li>논문은 residual U-Net과 분류 CNN으로 핵을 segmentation하고, 3,500시간 넘는 영상에서 20,000개 넘는 single-cell trajectory와 최대 8세대의 lineage tree를 만들었다.</li>
+</ul>
+<p class="src">출처: K. Ulicna, G. Vallardi, G. Charras, A. R. Lowe, “Automated Deep Lineage Tree Analysis Using a Bayesian Single Cell Tracking Approach”, Frontiers in Computer Science 3 (2021), <a href="https://doi.org/10.3389/fcomp.2021.734559">doi:10.3389/fcomp.2021.734559</a> · code <a href="https://github.com/quantumjot/btrack">github.com/quantumjot/btrack</a></p>
+<nav class="pn"><a class="prev" href="trk-2-utrack-KR.html"><small>← 이전 · Cell tracking</small>u-track (LAP)</a><a class="next" href="trk-4-trackastra-KR.html"><small>다음 → · Cell tracking</small>Trackastra</a></nav>
+</main>
+<footer>그림은 모두 이 site에서 새로 그린 것이고, 영상은 합성 예입니다. 논문의 그림을 복사하지 않았습니다.</footer>
+<script src="assets/cs.js"></script>
+<script src="assets/trkdata.js"></script>
+<script src="assets/trk3.js"></script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DL contour tracking: 두 경계를 cross attention으로 맞추고, label 없이 배운다 · 셀 분석 model 그림책</title>
+<link rel="stylesheet" href="assets/cs.css">
+</head>
+<body data-stage="ctr" data-slug="ctr-3-jang2023">
+<header class="top"><div class="top-in"><div class="top-row"><a class="brand" href="index-KR.html">셀 분석 model 그림책</a><span class="spacer"></span><a class="lang" href="ctr-3-jang2023.html">English</a></div><nav class="stages"><a class="stage-tab" data-s="home" href="index-KR.html">처음</a><a class="stage-tab" data-s="seg" href="seg-1-problem-KR.html">Segmentation</a><a class="stage-tab" data-s="trk" href="trk-1-problem-KR.html">Cell tracking</a><a class="stage-tab on" data-s="ctr" href="ctr-1-problem-KR.html">Contour tracking</a></nav><nav class="chips"><a class="chip" href="ctr-1-problem-KR.html">문제</a><a class="chip" href="ctr-2-mechanical-KR.html">Mechanical model</a><a class="chip on" href="ctr-3-jang2023-KR.html">DL contour tracking</a><a class="chip" href="ctr-4-point-tracking-KR.html">Point tracking</a></nav></div></header>
+<main>
+<style>
+.ctr3 .eq { font-family: var(--mono); font-size: 15px; background: var(--wash); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 10px 0; overflow-x: auto; white-space: nowrap; }
+</style>
+<div class="ctr3">
+<p class="kicker">CONTOUR TRACKING · 3</p>
+<h1>DL contour tracking: 두 경계를 cross attention으로 맞추고, label 없이 배운다</h1>
+<p class="lead">Jang, Lee, Kim, CVPR 2023. 셀 경계 위 모든 점의 대응을 frame마다 찾는 첫 DL contour tracker.</p>
+
+<div class="big">경계 t와 t+1의 점 feature를 cross attention으로 섞고, 점마다 offset을 낸다. 정답 label 없이 cycle consistency loss (갔다가 돌아오면 제자리)와 mechanical-normal loss (offset ≈ normal 방향)로 배운다.
+<small>경계 점마다 사람이 정답을 달 수는 없다. 그래서 답 대신 '지켜야 할 성질' 두 가지로 가르친다.</small></div>
+
+<h2><span class="n">1</span>구조: 점 feature → cross attention → offset → 가장 가까운 점</h2>
+<p>입력 경계는 segmentation mask에서 온다. Phase contrast는 halo와 shade-off 때문에 전용 DL model (Segmentation 단계의 MARS-Net)을 쓰고, confocal은 thresholding을 쓴다. 두 경계 위의 점마다 feature를 뽑고, 경계 t의 점이 경계 t+1의 모든 점을 cross attention으로 본 뒤 offset O<sub>t→t+1</sub>을 regression한다. Inference 때는 forward cross attention만 쓰고, offset 끝점을 다음 경계의 가장 가까운 점으로 옮긴다.</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag ill">그림용 (attention 무게) · snap은 실제 규칙</span>한 점이 다음 경계의 짝을 찾는 4단계</figcaption>
+  <div class="fig-body" data-fig="pipe"></div>
+  <p class="fig-note">위: 두 경계의 점을 줄로 늘어놓은 것 (token). 고른 점이 다음 경계의 모든 점을 본다; 선이 굵을수록 attention 무게가 크다. 무게는 그림을 위해 만든 값이다 (학습된 network가 정하는 값이 아님). 아래: 영상 좌표에서 본 같은 점. Offset 끝점 (◆)을 다음 경계의 가장 가까운 점 (●)으로 옮기는 마지막 단계는 실제 규칙대로 계산했다. 점을 누르면 바꿀 수 있다.</p>
+</figure>
+
+<h2><span class="n">2</span>label 없이 배우기 ①: cycle consistency</h2>
+<p>t → t+1로 간 점이 다시 t+1 → t로 오면 제자리여야 한다. 앞으로 가는 쪽과 돌아오는 쪽을 둘 다 본다.</p>
+<p class="eq">L<sub>cycle</sub> = L<sub>forward</sub> + L<sub>backward</sub> &nbsp;·&nbsp; L<sub>total</sub> = L<sub>cycle</sub> + L<sub>mech-normal</sub> &nbsp;(Eq 1–5)</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">합성 movie · 실제 계산 (toy offset)</span>갔다가 돌아오기: 제자리에 오나?</figcaption>
+  <div class="fig-body" data-fig="cycle"></div>
+  <p class="fig-note">network 대신 toy offset을 쓴다: toy 정답 이동 + seed 있는 noise. 보라 화살표 = forward (끝을 다음 경계의 가장 가까운 점으로), 회색 화살표 = backward. 빨간 선 = 돌아온 점과 출발점의 거리 (cycle error). 두 번째 button: 앞으로 4칸 옆으로, 돌아올 때 4칸 되돌리면 cycle error는 거의 0인데 답은 틀렸다. Cycle consistency는 '서로 맞는가'를 볼 뿐 '맞는 답인가'를 보지 않는다.</p>
+</figure>
+
+<h2><span class="n">3</span>label 없이 배우기 ②: mechanical-normal loss</h2>
+<p>앞 page의 mechanical model 생각을 loss로 가져온다: offset 방향이 경계의 normal 방향과 같도록 (L1). Offset이 normal에서 기울수록 loss가 커진다.</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">합성 movie · 실제 계산 (toy 정답 이동)</span>toy 정답 이동과 normal 사이의 각도</figcaption>
+  <div class="fig-body" data-fig="angle"></div>
+  <p class="fig-note">점 색 = 그 점의 진짜 이동 (toy 정답)이 normal 직선에서 기운 각도 (진할수록 큼). protrusion과 retraction 점은 0° 가까이, 위쪽 slide 점은 90° 가까이다. 그래서 이 loss는 정말로 옆으로 미끄러지는 움직임도 normal 쪽으로 밀어낸다 (앞 page의 mechanical model과 같은 한계). 점을 누르면 오른쪽에 각도 그림.</p>
+</figure>
+
+<h2><span class="n">4</span>평가: SA와 CA</h2>
+<p>평가 label: video마다 점 5개를 대략 같은 간격으로, 5 frame마다 표시한다 (그 사이 frame을 보며 판단). 평가 video는 모두 13개. 좌표는 영상 높이·너비로 0–1에 맞춘다.</p>
+<div class="grid2">
+  <div class="card"><h3>SA<sub>τ</sub> (spatial accuracy)</h3><p>예측 점과 정답 점의 영상 속 거리가 τ보다 작으면 1. 모든 frame, 모든 label 점에서 평균. PoST (CVPR 2021)에서 온 척도. 보고: SA.02, SA.04, SA.06.</p></div>
+  <div class="card"><h3>CA<sub>τ</sub> (contour accuracy)</h3><p>거리를 경계를 따라 잰다 (arc length, 점 index 차이). 경계가 구불구불하면 영상에서는 가까워도 경계 위로는 멀 수 있어서 넣었다. 보고: CA.01, CA.02, CA.03.</p></div>
+</div>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">합성 경계 · 실제 계산</span>같은 두 점, 두 가지 거리</figcaption>
+  <div class="fig-body" data-fig="saca"></div>
+  <p class="fig-note">◆ = 정답 점, ● = 예측 점 (slider로 경계를 따라 움직인다). 주황 점선 = 영상 속 직선 거리 (SA가 보는 것), 보라 굵은 선 = 경계를 따라 잰 거리 (CA가 보는 것). 200 px toy 영상에서 τ = 0.02는 4 px다.</p>
+</figure>
+
+<h2><span class="n">5</span>결과: 어떤 loss가, 얼마나</h2>
+<div class="tw"><table class="t">
+  <tr><th>Data</th><th>학습</th><th>평가</th></tr>
+  <tr><td>Phase contrast</td><td>셀 하나인 video 5개</td><td>다세포 video 4개</td></tr>
+  <tr><td>Confocal</td><td>video 31개</td><td>video 9개</td></tr>
+</table></div>
+<p>학습 설정: 256² (phase contrast), 50k iteration, batch 8, TITAN RTX 1대에서 1일.</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag">논문 숫자</span>Loss ablation과 다른 방법과의 비교</figcaption>
+  <div class="fig-body" data-fig="bars"></div>
+  <p class="fig-note">숫자는 논문 Table 1, 3, 4 그대로. 클수록 좋다. Table 1의 supervised는 mechanical model이 만든 pseudo-label로 학습했다; 저자는 그래서 낮게 나왔을 수 있다고 적었다 (Sec 4.4). Mechanical = 앞 page의 model.</p>
+</figure>
+
+<ul class="sum">
+  <li>경계 t와 t+1의 점 feature를 cross attention으로 섞어 점마다 offset을 낸다. Inference 때는 offset 끝을 다음 경계의 가장 가까운 점으로 옮긴다.</li>
+  <li>label 없이 L<sub>cycle</sub> + L<sub>mech-normal</sub>로 배운다. 둘을 함께 쓸 때 가장 좋았다 (phase contrast SA.02 0.729; cycle만 0.632, normal만 0.640).</li>
+  <li>Cycle consistency는 서로 맞는지를 볼 뿐 답을 보지 않고, normal loss는 옆으로 미끄러지는 움직임을 normal 쪽으로 민다. 두 loss의 성질을 알고 써야 한다.</li>
+  <li>평가는 SA (영상 거리)와 CA (경계를 따라 잰 거리). Phase contrast에서 mechanical model보다 높았다 (SA.02 0.729 vs 0.683).</li>
+</ul>
+<p class="src">출처: J. Jang, K. Lee, T.-K. Kim, “Unsupervised Contour Tracking of Live Cells by Mechanical and Cycle Consistency Losses”, CVPR 2023, <a href="https://openaccess.thecvf.com/content/CVPR2023/papers/Jang_Unsupervised_Contour_Tracking_of_Live_Cells_by_Mechanical_and_Cycle_CVPR_2023_paper.pdf">CVF open access</a> · <a href="https://arxiv.org/abs/2303.08364">arXiv:2303.08364</a> · code <a href="https://github.com/JunbongJang/contour-tracking">github.com/JunbongJang/contour-tracking</a> (방법 Sec 3.4, 4.2, Eq 1–7; 숫자 Table 1, 3, 4)</p>
+</div>
+<nav class="pn"><a class="prev" href="ctr-2-mechanical-KR.html"><small>← 이전 · Contour tracking</small>Mechanical model</a><a class="next" href="ctr-4-point-tracking-KR.html"><small>다음 → · Contour tracking</small>Point tracking</a></nav>
+</main>
+<footer>그림은 모두 이 site에서 새로 그린 것이고, 영상은 합성 예입니다. 논문의 그림을 복사하지 않았습니다.</footer>
+<script src="assets/cs.js"></script>
+<script src="assets/ctrdata.js"></script>
+<script src="assets/ctr3.js"></script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cellpose-SAM: the same flow, from SAM's ViT · Cell analysis models, drawn</title>
+<link rel="stylesheet" href="assets/cs.css">
+</head>
+<body data-stage="seg" data-slug="seg-4-cellpose-sam">
+<header class="top"><div class="top-in"><div class="top-row"><a class="brand" href="index.html">Cell analysis models, drawn</a><span class="spacer"></span><a class="lang" href="seg-4-cellpose-sam-KR.html">한국어</a></div><nav class="stages"><a class="stage-tab" data-s="home" href="index.html">Home</a><a class="stage-tab on" data-s="seg" href="seg-1-problem.html">Segmentation</a><a class="stage-tab" data-s="trk" href="trk-1-problem.html">Cell tracking</a><a class="stage-tab" data-s="ctr" href="ctr-1-problem.html">Contour tracking</a></nav><nav class="chips"><a class="chip" href="seg-1-problem.html">The problem</a><a class="chip" href="seg-2-mars-net.html">MARS-Net</a><a class="chip" href="seg-3-cellpose.html">Cellpose</a><a class="chip on" href="seg-4-cellpose-sam.html">Cellpose-SAM</a><a class="chip" href="seg-5-compare.html">Comparison</a></nav></div></header>
+<main>
+<p class="kicker">SEGMENTATION · 4</p>
+<h1>Cellpose-SAM: the same flow, from SAM's ViT</h1>
+<p class="lead">Pachitariu, Rariden, Stringer, bioRxiv 2025. The default model of Cellpose 4.</p>
+
+<div class="big">The outputs (flow Y, flow X, cellprob), the training targets and the arrow walking are exactly as in Cellpose. Only the network changed: from a CNN to SAM's image encoder (ViT-L).
+<small>Only the encoder weights come from SAM (Segment Anything). SAM's prompt encoder and mask decoder, which turn a clicked point or box into a mask, are not used.</small></div>
+
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag">architecture</span>What stayed and what changed</figcaption>
+  <div class="fig-body">
+  <svg viewBox="0 0 900 250" role="img" aria-label="Cellpose vs Cellpose-SAM" style="width:100%;height:auto">
+    <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+    <g font-size="14" fill="var(--ink)">
+      <rect x="10" y="80" width="110" height="70" rx="10" fill="var(--wash)" stroke="var(--line)"/><text x="65" y="120" text-anchor="middle">image</text>
+      <path d="M120 100 L180 55" stroke="var(--muted)" marker-end="url(#a4)"/><path d="M120 130 L180 175" stroke="var(--muted)" marker-end="url(#a4)"/>
+      <rect x="184" y="22" width="250" height="66" rx="10" fill="var(--card)" stroke="var(--line)"/>
+      <text x="309" y="50" text-anchor="middle" font-weight="700">Cellpose 1–3: CNN</text><text x="309" y="72" text-anchor="middle" fill="var(--sub)" font-size="13">residual U-Net, about 6.6 M parameters</text>
+      <rect x="184" y="142" width="250" height="66" rx="10" fill="var(--segw)" stroke="var(--seg)" stroke-width="2"/>
+      <text x="309" y="170" text-anchor="middle" font-weight="700">Cellpose-SAM: ViT-L</text><text x="309" y="192" text-anchor="middle" fill="var(--sub)" font-size="13">SAM encoder, about 305 M parameters</text>
+      <path d="M434 55 L500 100" stroke="var(--muted)" marker-end="url(#a4)"/><path d="M434 175 L500 130" stroke="var(--muted)" marker-end="url(#a4)"/>
+      <rect x="504" y="70" width="170" height="90" rx="10" fill="var(--card)" stroke="var(--line)"/>
+      <text x="589" y="100" text-anchor="middle">flow Y, flow X</text><text x="589" y="124" text-anchor="middle">cellprob</text><text x="589" y="148" text-anchor="middle" fill="var(--muted)" font-size="12">same 3 maps</text>
+      <path d="M674 115 L720 115" stroke="var(--muted)" marker-end="url(#a4)"/>
+      <rect x="724" y="70" width="166" height="90" rx="10" fill="var(--card)" stroke="var(--line)"/>
+      <text x="807" y="104" text-anchor="middle">walk the arrows</text><text x="807" y="128" text-anchor="middle">→ cells</text><text x="807" y="148" text-anchor="middle" fill="var(--muted)" font-size="12">same method</text>
+      <text x="309" y="236" text-anchor="middle" fill="var(--seg)" font-weight="700">the only change</text>
+    </g>
+  </svg>
+  </div>
+</figure>
+
+<h2><span class="n">1</span>Cut the tile into 8 × 8 pieces (tokens)</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">real sizes</span>Tap a piece: 192 pixels → 1,024 numbers</figcaption>
+  <div class="fig-body" data-fig="patch"></div>
+  <p class="fig-note">One 256 × 256 tile = 32 × 32 = 1,024 pieces of 8 × 8. Each piece's 192 numbers (3 channels × 64 pixels) are multiplied by one matrix into a token of 1,024 numbers. The original SAM used 16 × 16 pieces (compare with the buttons).</p>
+</figure>
+
+<h2><span class="n">2</span>Attention: every piece looks at every piece</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag ill">illustration (not real weights)</span>Tap a token: whom does it look at?</figcaption>
+  <div class="fig-body" data-fig="attn"></div>
+  <p class="fig-note">SAM's ViT-L uses global attention in only 4 of its 24 layers; the rest look only inside a 14 × 14-token window. Cellpose-SAM switched all 24 layers to global attention. The lines link 'pieces with similar brightness patterns' as an example; they are not real attention values.</p>
+</figure>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">real sizes</span>How far one pixel's decision can see</figcaption>
+  <div class="fig-body" data-fig="rf"></div>
+  <p class="fig-note">In a CNN the range it can see (the receptive field) grows a little with each layer: 128 px at the deepest point of the Cellpose CNN. A ViT sees the whole tile (256 px) from the first layer.</p>
+</figure>
+
+<h2><span class="n">3</span>Each token outputs an 8 × 8 piece of the maps</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">synthetic image · real output of the official weights</span>The pieces assemble into the 3 maps</figcaption>
+  <div class="fig-body" data-fig="unfold"></div>
+  <p class="fig-note">There is no large decoder. After 24 layers each token outputs 192 numbers (= 3 maps × 8 × 8), which are unfolded into place. The maps below are the real output of the official Cellpose-SAM weights on this synthetic image: all 7 cells found, each a little larger than the GT (IoU with the GT 0.92–0.96).</p>
+</figure>
+
+<h2><span class="n">4</span>24 layers and layer drop during training</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">real rule</span>Each training step skips layers at random</figcaption>
+  <div class="fig-body" data-fig="drop"></div>
+  <p class="fig-note">The skip probability rises evenly from 0 at the first layer to 0.4 at the last. A skipped layer passes its input through unchanged. At inference all 24 are used.</p>
+</figure>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">computed counts</span>Number of parameters</figcaption>
+  <div class="fig-body" data-fig="params"></div>
+  <p class="fig-note">Counted from the layer sizes. Cellpose-SAM is about 46 times larger than the Cellpose CNN.</p>
+</figure>
+
+<ul class="sum">
+  <li>Cellpose-SAM = Cellpose's flow scheme + SAM's ViT-L encoder. Outputs, targets and walking unchanged.</li>
+  <li>Changes to SAM: pieces 16 → 8 px, global attention in all 24 layers, an 8 × 8 unfold per token instead of a decoder, layer drop during training.</li>
+  <li>Trained to tolerate shuffled channels, cell size, noise and blur: no channel choice is needed and the cell diameter is optional.</li>
+</ul>
+<p class="src">Source: M. Pachitariu, M. Rariden, C. Stringer, “Cellpose-SAM: superhuman generalization for cellular segmentation”, bioRxiv (2025), <a href="https://doi.org/10.1101/2025.04.28.651001">doi:10.1101/2025.04.28.651001</a> · code <a href="https://github.com/MouseLand/cellpose">github.com/MouseLand/cellpose</a> (architecture checked in vit.py of cellpose 4.2.1.1) · SAM: A. Kirillov et al., “Segment Anything”, ICCV 2023</p>
+<nav class="pn"><a class="prev" href="seg-3-cellpose.html"><small>← Previous · Segmentation</small>Cellpose</a><a class="next" href="seg-5-compare.html"><small>Next → · Segmentation</small>Comparison</a></nav>
+</main>
+<footer>Every figure was drawn for this site and every image is a synthetic example; no figure is copied from the papers.</footer>
+<script src="assets/scene.js"></script>
+<script src="assets/cs.js"></script>
+<script src="assets/seg4.js"></script>
+</body>
+</html>

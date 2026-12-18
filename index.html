@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Models that find cells in microscopy, follow them, and measure their edges · Cell analysis models, drawn</title>
+<link rel="stylesheet" href="assets/cs.css">
+</head>
+<body data-stage="home" data-slug="index">
+<header class="top"><div class="top-in"><div class="top-row"><a class="brand" href="index.html">Cell analysis models, drawn</a><span class="spacer"></span><a class="lang" href="index-KR.html">한국어</a></div><nav class="stages"><a class="stage-tab on" data-s="home" href="index.html">Home</a><a class="stage-tab" data-s="seg" href="seg-1-problem.html">Segmentation</a><a class="stage-tab" data-s="trk" href="trk-1-problem.html">Cell tracking</a><a class="stage-tab" data-s="ctr" href="ctr-1-problem.html">Contour tracking</a></nav></div></header>
+<main>
+<p class="kicker">CELL ANALYSIS MODELS, DRAWN</p>
+<h1>Models that find cells in microscopy, follow them, and measure their edges</h1>
+<p class="lead">Representative published models in three stages. Pictures before words: most figures can be tapped, slid or played with ▶.</p>
+
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag">at a glance</span>Three stages: find → follow cells → follow edges</figcaption>
+  <div class="fig-body" data-fig="stages"></div>
+  <p class="fig-note">Tap a picture to open that stage. Each stage's output is the next stage's input.</p>
+</figure>
+
+<h2>Pages by stage</h2>
+<h3 style="color:var(--seg)">Segmentation</h3>
+<div class="cards">
+  <a class="card" href="seg-1-problem.html"><h3>The problem</h3><p>semantic vs instance, the phase-contrast halo, the weight of 1 px</p></a>
+  <a class="card" href="seg-2-mars-net.html"><span class="yr">2021</span><h3>MARS-Net</h3><p>VGG19 + U-Net, a precise edge probability</p></a>
+  <a class="card" href="seg-3-cellpose.html"><span class="yr">2021</span><h3>Cellpose</h3><p>learn the flow to the centre, walk it to split cells</p></a>
+  <a class="card" href="seg-4-cellpose-sam.html"><span class="yr">2025</span><h3>Cellpose-SAM</h3><p>the same flow from SAM's ViT-L</p></a>
+  <a class="card" href="seg-5-compare.html"><h3>Comparison</h3><p>one table and two answers on one tile</p></a>
+</div>
+<h3 style="color:var(--trk)">Cell tracking</h3>
+<div class="cards">
+  <a class="card" href="trk-1-problem.html"><h3>The problem</h3><p>moving, dividing, vanishing, merging</p></a>
+  <a class="card" href="trk-2-utrack.html"><span class="yr">2008</span><h3>u-track (LAP)</h3><p>optimal pairing on a cost table, then closing gaps</p></a>
+  <a class="card" href="trk-3-btrack.html"><span class="yr">2021</span><h3>btrack</h3><p>Kalman prediction + hypothesis optimisation for lineages</p></a>
+  <a class="card" href="trk-4-trackastra.html"><span class="yr">2024</span><h3>Trackastra</h3><p>a transformer learns who links to whom</p></a>
+  <a class="card" href="trk-5-ultrack.html"><span class="yr">2025</span><h3>Ultrack</h3><p>pick the temporally consistent segments among candidates</p></a>
+</div>
+<h3 style="color:var(--ctr)">Contour tracking</h3>
+<div class="cards">
+  <a class="card" href="ctr-1-problem.html"><h3>The problem</h3><p>boundary-point correspondence and protrusion / retraction speed</p></a>
+  <a class="card" href="ctr-2-mechanical.html"><span class="yr">2006</span><h3>Mechanical model</h3><p>define points to move normal to the edge</p></a>
+  <a class="card" href="ctr-3-jang2023.html"><span class="yr">2023</span><h3>DL contour tracking</h3><p>cross attention + cycle and mechanical losses, no labels</p></a>
+  <a class="card" href="ctr-4-point-tracking.html"><span class="yr">2020–24</span><h3>Point tracking</h3><p>RAFT → PIPs → TAPIR → CoTracker3</p></a>
+</div>
+
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag">timeline</span>Year of publication</figcaption>
+  <div class="fig-body" data-fig="timeline"></div>
+  <p class="fig-note">Tap a dot to open its page (grey = background, no page).</p>
+</figure>
+
+<h2>How to read the figures</h2>
+<ul class="sum">
+  <li><span class="tag real">real computation</span> Computed with the model's actual rule or official weights; the input image is a synthetic example.</li>
+  <li><span class="tag ill">illustration</span> Made to show the idea; its numbers are not real model values.</li>
+  <li>Numbers come from each paper, cited at the end of the page. No figure is copied from the papers.</li>
+</ul>
+<nav class="pn"><span></span><a class="next" href="seg-1-problem.html"><small>Next → · Segmentation</small>The problem</a></nav>
+</main>
+<footer>Every figure was drawn for this site and every image is a synthetic example; no figure is copied from the papers.</footer>
+<script src="assets/scene.js"></script>
+<script src="assets/cs.js"></script>
+<script src="assets/index.js"></script>
+</body>
+</html>

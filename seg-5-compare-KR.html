@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>세 model 비교 · 셀 분석 model 그림책</title>
+<link rel="stylesheet" href="assets/cs.css">
+</head>
+<body data-stage="seg" data-slug="seg-5-compare">
+<header class="top"><div class="top-in"><div class="top-row"><a class="brand" href="index-KR.html">셀 분석 model 그림책</a><span class="spacer"></span><a class="lang" href="seg-5-compare.html">English</a></div><nav class="stages"><a class="stage-tab" data-s="home" href="index-KR.html">처음</a><a class="stage-tab on" data-s="seg" href="seg-1-problem-KR.html">Segmentation</a><a class="stage-tab" data-s="trk" href="trk-1-problem-KR.html">Cell tracking</a><a class="stage-tab" data-s="ctr" href="ctr-1-problem-KR.html">Contour tracking</a></nav><nav class="chips"><a class="chip" href="seg-1-problem-KR.html">문제</a><a class="chip" href="seg-2-mars-net-KR.html">MARS-Net</a><a class="chip" href="seg-3-cellpose-KR.html">Cellpose</a><a class="chip" href="seg-4-cellpose-sam-KR.html">Cellpose-SAM</a><a class="chip on" href="seg-5-compare-KR.html">비교</a></nav></div></header>
+<main>
+<p class="kicker">SEGMENTATION · 5</p>
+<h1>세 model 비교</h1>
+<p class="lead">무엇을 내고, 붙은 셀을 나누는가. 그리고 다음 단계 (cell tracking)로 무엇을 넘기는가.</p>
+
+<div class="big">MARS-Net은 '어디까지가 셀인가' (확률), Cellpose와 Cellpose-SAM은 '어느 셀인가' (flow → 셀 번호)를 답한다.</div>
+
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag">합성 영상</span>같은 tile, 두 가지 답</figcaption>
+  <div class="fig-body" data-fig="two"></div>
+  <p class="fig-note">왼쪽: 확률 지도를 0.5에서 자른 덩어리 (그림용 확률 지도). 오른쪽: 공식 Cellpose-SAM weight를 실제로 돌린 셀. 붙은 두 쌍이 왼쪽에서는 한 덩어리, 오른쪽에서는 셀 둘이다.</p>
+</figure>
+
+<div class="tw"><table class="t">
+<tr><th></th><th>MARS-Net</th><th>Cellpose (1–3)</th><th>Cellpose-SAM</th></tr>
+<tr><td>발표</td><td>Cell Reports Methods 2021</td><td>Nature Methods 2021</td><td>bioRxiv 2025</td></tr>
+<tr><td>network</td><td>VGG19 encoder + U-Net decoder (CNN)</td><td>residual U-Net + style vector (CNN)</td><td>SAM의 ViT-L encoder</td></tr>
+<tr><td>parameter</td><td>약 30 M</td><td>약 6.6 M</td><td>약 305 M</td></tr>
+<tr><td>출력</td><td>셀 확률 1장</td><td>flow Y, flow X, cellprob</td><td>같음</td></tr>
+<tr><td>붙은 셀 나누기</td><td class="no">✗ (semantic)</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+<tr><td>학습 data</td><td>적은 frame + transfer learning, 여러 현미경을 함께</td><td>매우 다양한 영상, 셀 70,000개 이상</td><td>channel 순서 · 크기 · noise · blur를 섞어 robust하게</td></tr>
+<tr><td>강점</td><td>가장자리 위치가 정밀</td><td>붙은 셀을 나누는 generalist</td><td>다양한 영상에 강하고, 사람끼리의 annotation 일치도를 넘는다고 보고</td></tr>
+<tr><td>주의</td><td>셀을 나누려면 다른 방법이 필요</td><td>처음 model은 사용자가 원하는 style에 맞추기 어려웠다 (Cellpose 2가 fine-tuning으로 해결)</td><td>parameter가 Cellpose CNN의 약 46배라 계산이 무겁다</td></tr>
+</table></div>
+
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag">그림</span>계보: 무엇이 무엇을 이어받았나</figcaption>
+  <div class="fig-body">
+  <svg viewBox="0 0 900 230" role="img" aria-label="lineage" style="width:100%;height:auto">
+    <defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+    <g font-size="14" fill="var(--ink)">
+      <rect x="20" y="20" width="160" height="56" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="100" y="44" text-anchor="middle" font-weight="700">U-Net</text><text x="100" y="64" text-anchor="middle" fill="var(--muted)" font-size="12">MICCAI 2015</text>
+      <rect x="20" y="150" width="160" height="56" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="100" y="174" text-anchor="middle" font-weight="700">VGG19</text><text x="100" y="194" text-anchor="middle" fill="var(--muted)" font-size="12">ImageNet 분류</text>
+      <rect x="260" y="85" width="170" height="56" rx="10" fill="var(--segw)" stroke="var(--seg)"/><text x="345" y="109" text-anchor="middle" font-weight="700">MARS-Net</text><text x="345" y="129" text-anchor="middle" fill="var(--muted)" font-size="12">2021</text>
+      <rect x="260" y="10" width="170" height="56" rx="10" fill="var(--segw)" stroke="var(--seg)"/><text x="345" y="34" text-anchor="middle" font-weight="700">Cellpose</text><text x="345" y="54" text-anchor="middle" fill="var(--muted)" font-size="12">2021 · flow 방식</text>
+      <rect x="520" y="150" width="170" height="56" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="605" y="174" text-anchor="middle" font-weight="700">SAM</text><text x="605" y="194" text-anchor="middle" fill="var(--muted)" font-size="12">ICCV 2023 · ViT-L</text>
+      <rect x="700" y="40" width="180" height="56" rx="10" fill="var(--seg)" stroke="var(--seg)"/><text x="790" y="64" text-anchor="middle" font-weight="700" fill="#fff">Cellpose-SAM</text><text x="790" y="84" text-anchor="middle" fill="#fff" font-size="12">2025</text>
+      <path d="M180 48 L258 40" stroke="var(--muted)" marker-end="url(#a5)"/><path d="M180 56 L258 106" stroke="var(--muted)" marker-end="url(#a5)"/><path d="M180 176 L258 124" stroke="var(--muted)" marker-end="url(#a5)"/>
+      <path d="M430 38 L698 62" stroke="var(--seg)" stroke-width="2" marker-end="url(#a5)"/><text x="560" y="40" text-anchor="middle" fill="var(--seg)" font-size="12">flow 방식 그대로</text>
+      <path d="M690 170 L760 98" stroke="var(--seg)" stroke-width="2" marker-end="url(#a5)"/><text x="760" y="140" fill="var(--seg)" font-size="12">encoder weight</text>
+    </g>
+  </svg>
+  </div>
+</figure>
+
+<h2><span class="n">→</span>다음 단계로: segmentation이 tracking에 넘기는 것</h2>
+<p>frame마다 나온 셀 (번호, 위치, 모양)이 cell tracking의 입력이다. 붙은 두 셀을 한 덩어리로 잡으면, tracking은 셀 하나가 사라지거나 가짜 분열이 생긴 것처럼 본다. segmentation의 실수는 tracking으로 그대로 넘어간다.</p>
+<div class="cards">
+  <a class="card" href="trk-1-problem-KR.html" style="border-color:var(--trk)"><h3>Cell tracking →</h3><p>셀 위치를 frame마다 잇기: u-track, btrack, Trackastra, Ultrack</p></a>
+  <a class="card" href="ctr-1-problem-KR.html" style="border-color:var(--ctr)"><h3>Contour tracking →</h3><p>경계 위 점들을 잇기: mechanical model, DL contour tracking, point tracking</p></a>
+</div>
+<p class="src">출처: 각 model page의 논문. Cellpose의 셀 70,000개와 Cellpose 2의 fine-tuning은 Stringer et al. 2021 Abstract와 Pachitariu & Stringer, Nature Methods 2022. U-Net: Ronneberger, Fischer, Brox, MICCAI 2015.</p>
+<nav class="pn"><a class="prev" href="seg-4-cellpose-sam-KR.html"><small>← 이전 · Segmentation</small>Cellpose-SAM</a><a class="next" href="trk-1-problem-KR.html"><small>다음 → · Cell tracking</small>문제</a></nav>
+</main>
+<footer>그림은 모두 이 site에서 새로 그린 것이고, 영상은 합성 예입니다. 논문의 그림을 복사하지 않았습니다.</footer>
+<script src="assets/scene.js"></script>
+<script src="assets/cs.js"></script>
+<script src="assets/seg5.js"></script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DL contour tracking: match two outlines with cross attention, learn without labels · Cell analysis models, drawn</title>
+<link rel="stylesheet" href="assets/cs.css">
+</head>
+<body data-stage="ctr" data-slug="ctr-3-jang2023">
+<header class="top"><div class="top-in"><div class="top-row"><a class="brand" href="index.html">Cell analysis models, drawn</a><span class="spacer"></span><a class="lang" href="ctr-3-jang2023-KR.html">한국어</a></div><nav class="stages"><a class="stage-tab" data-s="home" href="index.html">Home</a><a class="stage-tab" data-s="seg" href="seg-1-problem.html">Segmentation</a><a class="stage-tab" data-s="trk" href="trk-1-problem.html">Cell tracking</a><a class="stage-tab on" data-s="ctr" href="ctr-1-problem.html">Contour tracking</a></nav><nav class="chips"><a class="chip" href="ctr-1-problem.html">The problem</a><a class="chip" href="ctr-2-mechanical.html">Mechanical model</a><a class="chip on" href="ctr-3-jang2023.html">DL contour tracking</a><a class="chip" href="ctr-4-point-tracking.html">Point tracking</a></nav></div></header>
+<main>
+<style>
+.ctr3 .eq { font-family: var(--mono); font-size: 15px; background: var(--wash); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 10px 0; overflow-x: auto; white-space: nowrap; }
+</style>
+<div class="ctr3">
+<p class="kicker">CONTOUR TRACKING · 3</p>
+<h1>DL contour tracking: match two outlines with cross attention, learn without labels</h1>
+<p class="lead">Jang, Lee, Kim, CVPR 2023. The first DL contour tracker that finds the correspondence of every point on a cell's outline, frame by frame.</p>
+
+<div class="big">Point features of outlines t and t+1 are mixed by cross attention, and every point outputs an offset. With no labels, it learns from a cycle consistency loss (go and come back to the start) and a mechanical-normal loss (offset ≈ normal direction).
+<small>Nobody can label every boundary point by hand, so the model is taught two properties to respect instead of answers.</small></div>
+
+<h2><span class="n">1</span>Structure: point features → cross attention → offset → nearest point</h2>
+<p>The input outlines come from segmentation masks. Phase contrast uses a dedicated DL model (MARS-Net, in the Segmentation stage) because of halos and shade-off; confocal uses thresholding. Features are taken at the points of both outlines, each point of outline t looks at every point of outline t+1 through cross attention, and an offset O<sub>t→t+1</sub> is regressed. At inference only the forward cross attention is used, and the offset's end is moved to the nearest point of the next outline.</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag ill">illustration (attention weights) · real snap rule</span>Four steps for one point to find its partner</figcaption>
+  <div class="fig-body" data-fig="pipe"></div>
+  <p class="fig-note">Top: the points of both outlines laid out in rows (tokens). The chosen point looks at every point of the next outline; thicker line = larger attention weight. The weights are made up for the drawing (not from a trained network). Bottom: the same point in image coordinates. The last step, moving the offset's end (◆) to the nearest point of the next outline (●), follows the real rule. Tap a point to change it.</p>
+</figure>
+
+<h2><span class="n">2</span>Learning without labels ①: cycle consistency</h2>
+<p>A point sent from t to t+1 and then back from t+1 to t should land where it started. Both directions are checked.</p>
+<p class="eq">L<sub>cycle</sub> = L<sub>forward</sub> + L<sub>backward</sub> &nbsp;·&nbsp; L<sub>total</sub> = L<sub>cycle</sub> + L<sub>mech-normal</sub> &nbsp;(Eq 1–5)</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">synthetic movie · real computation (toy offsets)</span>There and back: does each point come home?</figcaption>
+  <div class="fig-body" data-fig="cycle"></div>
+  <p class="fig-note">Toy offsets stand in for the network: toy-truth motion + seeded noise. Purple arrows = forward (end snapped to the nearest point of the next outline), grey arrows = backward. Red line = distance between the returned point and the start (cycle error). Second button: shift 4 points sideways going forward and 4 back on return — the cycle error is about 0, yet the answer is wrong. Cycle consistency checks that the two directions agree, not that the answer is right.</p>
+</figure>
+
+<h2><span class="n">3</span>Learning without labels ②: the mechanical-normal loss</h2>
+<p>The mechanical-model idea from the previous page becomes a loss: the offset direction should match the edge's normal direction (L1). The more the offset tilts away from the normal, the larger the loss.</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">synthetic movie · real computation (toy-truth motion)</span>Angle between the toy-truth motion and the normal</figcaption>
+  <div class="fig-body" data-fig="angle"></div>
+  <p class="fig-note">Dot colour = how far the point's true motion (toy truth) tilts from the normal line (darker = larger). Protrusion and retraction points sit near 0°, the top slide points near 90°. So this loss also pushes a truly sideways motion back towards the normal (the same limit as the mechanical model on the previous page). Tap a dot for the angle picture.</p>
+</figure>
+
+<h2><span class="n">4</span>Evaluation: SA and CA</h2>
+<p>Evaluation labels: 5 points per video, roughly evenly spaced, marked every 5 frames (judged while viewing the frames in between). 13 evaluation videos in all. Coordinates are scaled to 0–1 by the image height and width.</p>
+<div class="grid2">
+  <div class="card"><h3>SA<sub>τ</sub> (spatial accuracy)</h3><p>1 if the image distance between the predicted and true point is below τ; averaged over all frames and all labelled points. Taken from PoST (CVPR 2021). Reported: SA.02, SA.04, SA.06.</p></div>
+  <div class="card"><h3>CA<sub>τ</sub> (contour accuracy)</h3><p>The distance is measured along the outline (arc length, point-index difference). Added because on a wiggly edge two points can be close in the image yet far along the outline. Reported: CA.01, CA.02, CA.03.</p></div>
+</div>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">synthetic outline · real computation</span>The same two points, two distances</figcaption>
+  <div class="fig-body" data-fig="saca"></div>
+  <p class="fig-note">◆ = true point, ● = predicted point (the slider moves it along the outline). Orange dashed = straight image distance (what SA looks at); thick purple = distance along the outline (what CA looks at). On the 200 px toy image, τ = 0.02 is 4 px.</p>
+</figure>
+
+<h2><span class="n">5</span>Results: which loss, and by how much</h2>
+<div class="tw"><table class="t">
+  <tr><th>Data</th><th>Training</th><th>Evaluation</th></tr>
+  <tr><td>Phase contrast</td><td>5 single-cell videos</td><td>4 multi-cell videos</td></tr>
+  <tr><td>Confocal</td><td>31 videos</td><td>9 videos</td></tr>
+</table></div>
+<p>Training: 256² (phase contrast), 50k iterations, batch 8, one day on one TITAN RTX.</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag">paper numbers</span>Loss ablation and comparison with other methods</figcaption>
+  <div class="fig-body" data-fig="bars"></div>
+  <p class="fig-note">Numbers as in the paper's Tables 1, 3 and 4; higher is better. In Table 1, 'supervised' was trained on pseudo-labels made by the mechanical model; the authors note this may be why it scored low (Sec 4.4). Mechanical = the model of the previous page.</p>
+</figure>
+
+<ul class="sum">
+  <li>Point features of outlines t and t+1 are mixed by cross attention into one offset per point; at inference the offset's end snaps to the nearest point of the next outline.</li>
+  <li>It learns without labels from L<sub>cycle</sub> + L<sub>mech-normal</sub>; the pair worked best (phase contrast SA.02 0.729; cycle alone 0.632, normal alone 0.640).</li>
+  <li>Cycle consistency checks agreement, not the answer, and the normal loss pushes sideways motion towards the normal. Know these properties when using the two losses.</li>
+  <li>Evaluation uses SA (image distance) and CA (distance along the outline). On phase contrast it beat the mechanical model (SA.02 0.729 vs 0.683).</li>
+</ul>
+<p class="src">Source: J. Jang, K. Lee, T.-K. Kim, “Unsupervised Contour Tracking of Live Cells by Mechanical and Cycle Consistency Losses”, CVPR 2023, <a href="https://openaccess.thecvf.com/content/CVPR2023/papers/Jang_Unsupervised_Contour_Tracking_of_Live_Cells_by_Mechanical_and_Cycle_CVPR_2023_paper.pdf">CVF open access</a> · <a href="https://arxiv.org/abs/2303.08364">arXiv:2303.08364</a> · code <a href="https://github.com/JunbongJang/contour-tracking">github.com/JunbongJang/contour-tracking</a> (method Sec 3.4, 4.2, Eq 1–7; numbers Tables 1, 3, 4)</p>
+</div>
+<nav class="pn"><a class="prev" href="ctr-2-mechanical.html"><small>← Previous · Contour tracking</small>Mechanical model</a><a class="next" href="ctr-4-point-tracking.html"><small>Next → · Contour tracking</small>Point tracking</a></nav>
+</main>
+<footer>Every figure was drawn for this site and every image is a synthetic example; no figure is copied from the papers.</footer>
+<script src="assets/cs.js"></script>
+<script src="assets/ctrdata.js"></script>
+<script src="assets/ctr3.js"></script>
+</body>
+</html>

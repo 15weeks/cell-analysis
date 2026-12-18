@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ultrack: layered segmentation candidates, and time does the choosing · Cell analysis models, drawn</title>
+<link rel="stylesheet" href="assets/cs.css">
+</head>
+<body data-stage="trk" data-slug="trk-5-ultrack">
+<header class="top"><div class="top-in"><div class="top-row"><a class="brand" href="index.html">Cell analysis models, drawn</a><span class="spacer"></span><a class="lang" href="trk-5-ultrack-KR.html">한국어</a></div><nav class="stages"><a class="stage-tab" data-s="home" href="index.html">Home</a><a class="stage-tab" data-s="seg" href="seg-1-problem.html">Segmentation</a><a class="stage-tab on" data-s="trk" href="trk-1-problem.html">Cell tracking</a><a class="stage-tab" data-s="ctr" href="ctr-1-problem.html">Contour tracking</a></nav><nav class="chips"><a class="chip" href="trk-1-problem.html">The problem</a><a class="chip" href="trk-2-utrack.html">u-track (LAP)</a><a class="chip" href="trk-3-btrack.html">btrack</a><a class="chip" href="trk-4-trackastra.html">Trackastra</a><a class="chip on" href="trk-5-ultrack.html">Ultrack</a></nav></div></header>
+<main>
+<style>
+.trk-read { min-height: 3.2em; }
+</style>
+<p class="kicker">CELL TRACKING · 5</p>
+<h1>Ultrack: layered segmentation candidates, and time does the choosing</h1>
+<p class="lead">Bragantini et al., Nature Methods 2025. Large-scale cell tracking that holds up even in dense tissue, where segmentation itself is ambiguous.</p>
+
+<div class="big">It does not decide 'two cells or one' from a single frame. It keeps every possible piece in a hierarchy (small pieces → bigger pieces made by joining them), then chooses non-overlapping pieces so that the overlap with pieces in neighbouring frames is as large as possible, all at once with an ILP (integer linear programming).
+<small>The previous pages take the segmentation as if it were right, so when two touching cells become one blob, tracking fails too. A boundary that is ambiguous in one frame becomes clear when the frames before and after agree.</small></div>
+
+<h2><span class="n">1</span>The candidate hierarchy: remove the weakest boundaries first</h2>
+<p>The input is 'where the cells are' (foreground) and 'how strong each boundary is' (a boundary map). Each removed boundary joins the pieces on its two sides. Removing the weakest first builds a hierarchy (a tree): leaves = the smallest pieces, root = the whole blob. Cutting the tree at some height gives one segmentation.</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">synthetic boundary map · real computation</span>Around touching cells 4 and 5: the piece hierarchy and the cut</figcaption>
+  <div class="fig-body" data-fig="hier"></div>
+  <p class="fig-note">White lines = the boundary map (brighter = stronger). Frame 10 has a false boundary inside cell 4 (0.24) and a weak contact boundary between 4 and 5 (0.33). In frame 11 the contact boundary is even weaker (0.20). The strengths are synthetic values set for this example.</p>
+</figure>
+
+<h2><span class="n">2</span>The rule: one level per branch</h2>
+<p>The nodes of the hierarchy overlap: '4' is '4a' and '4b' joined, and '4+5' is everything. So choosing follows one rule: on every path from a leaf to the root, choose at most one node. Then the chosen pieces never overlap.</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">real rule</span>Choose for yourself on the frame-10 tree</figcaption>
+  <div class="fig-body" data-fig="pick"></div>
+</figure>
+
+<h2><span class="n">3</span>Time chooses: overlap with neighbouring frames</h2>
+<p>Cutting each frame on its own, no single height suits every frame: cut low and cells split at false boundaries, cut high and touching cells merge. Ultrack decides all frames at once: each link between two pieces in neighbouring frames scores their overlap (IoU), and the choice with the largest total wins. A real boundary repeats from frame to frame and links well; a false one that shows up in a single frame does not.</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">synthetic · real computation (exact solve)</span>Frames 8–13: one cut height vs the largest overlap over time</figcaption>
+  <div class="fig-body" data-fig="time"></div>
+  <p class="fig-note">Toy score: link the chosen pieces one-to-one between neighbouring frames and add their IoU, minus 0.3 for each piece that starts or ends inside the window. Numbers between panels = the link IoUs of that frame pair. The paper solves this as an ILP over millions of candidates; this example is small, so dynamic programming frame by frame finds the same optimum exactly. Cut 0.35 matches the movie's detections (4+5 in frames 10–11).</p>
+</figure>
+
+<ul class="sum">
+  <li>A hierarchy of candidates instead of one segmentation: a tree built by removing the weakest boundaries first. One cut height = one segmentation.</li>
+  <li>Rule: one level per branch → the chosen pieces never overlap.</li>
+  <li>All frames are chosen at once so that the overlap with neighbouring pieces is largest (ILP). Outputs of several segmentation models can be put in together as candidates.</li>
+  <li>Paper: millions of segmentation candidates, terabyte-scale 3D+t data. Validated on zebrafish, fruit-fly and nematode embryos and on label-free images; top or comparable results in the Cell Tracking Challenge (especially long tracking in dense 3D embryos).</li>
+</ul>
+<p class="src">Sources: J. Bragantini, I. Theodoro, X. Zhao, T. A. P. M. Huijben, E. Hirata-Miyasaki, S. VijayKumar, A. Balasubramanian, T. Lao, R. Agrawal, S. Xiao, J. Lammerding, S. B. Mehta, A. X. Falcão, A. Jacobo, M. Lange, L. A. Royer, “Ultrack: pushing the limits of cell tracking across biological scales”, Nature Methods 22(11) (2025), <a href="https://doi.org/10.1038/s41592-025-02778-0">doi:10.1038/s41592-025-02778-0</a> · preprint <a href="https://arxiv.org/abs/2308.04526">arXiv:2308.04526</a> · ECCV 2024 conference version “Large-Scale Multi-Hypotheses Cell Tracking Using Ultrametric Contours Maps” · code <a href="https://github.com/royerlab/ultrack">github.com/royerlab/ultrack</a></p>
+<nav class="pn"><a class="prev" href="trk-4-trackastra.html"><small>← Previous · Cell tracking</small>Trackastra</a><a class="next" href="ctr-1-problem.html"><small>Next → · Contour tracking</small>The problem</a></nav>
+</main>
+<footer>Every figure was drawn for this site and every image is a synthetic example; no figure is copied from the papers.</footer>
+<script src="assets/cs.js"></script>
+<script src="assets/trkdata.js"></script>
+<script src="assets/trk5.js"></script>
+</body>
+</html>

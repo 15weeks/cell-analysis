@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cellpose-SAM: 같은 flow를, SAM의 ViT로 · 셀 분석 model 그림책</title>
+<link rel="stylesheet" href="assets/cs.css">
+</head>
+<body data-stage="seg" data-slug="seg-4-cellpose-sam">
+<header class="top"><div class="top-in"><div class="top-row"><a class="brand" href="index-KR.html">셀 분석 model 그림책</a><span class="spacer"></span><a class="lang" href="seg-4-cellpose-sam.html">English</a></div><nav class="stages"><a class="stage-tab" data-s="home" href="index-KR.html">처음</a><a class="stage-tab on" data-s="seg" href="seg-1-problem-KR.html">Segmentation</a><a class="stage-tab" data-s="trk" href="trk-1-problem-KR.html">Cell tracking</a><a class="stage-tab" data-s="ctr" href="ctr-1-problem-KR.html">Contour tracking</a></nav><nav class="chips"><a class="chip" href="seg-1-problem-KR.html">문제</a><a class="chip" href="seg-2-mars-net-KR.html">MARS-Net</a><a class="chip" href="seg-3-cellpose-KR.html">Cellpose</a><a class="chip on" href="seg-4-cellpose-sam-KR.html">Cellpose-SAM</a><a class="chip" href="seg-5-compare-KR.html">비교</a></nav></div></header>
+<main>
+<p class="kicker">SEGMENTATION · 4</p>
+<h1>Cellpose-SAM: 같은 flow를, SAM의 ViT로</h1>
+<p class="lead">Pachitariu, Rariden, Stringer, bioRxiv 2025. Cellpose 4의 기본 model.</p>
+
+<div class="big">출력 (flow Y, flow X, cellprob), 학습 정답, 화살표 따라 걷기는 Cellpose와 똑같다. network만 CNN에서 SAM의 image encoder (ViT-L)로 바꿨다.
+<small>SAM (Segment Anything)에서 가져온 것은 encoder weight뿐이다. 점이나 box를 찍어 mask를 받는 SAM의 prompt encoder와 mask decoder는 쓰지 않는다.</small></div>
+
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag">구조도</span>무엇이 같고 무엇이 바뀌었나</figcaption>
+  <div class="fig-body">
+  <svg viewBox="0 0 900 250" role="img" aria-label="Cellpose vs Cellpose-SAM" style="width:100%;height:auto">
+    <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+    <g font-size="14" fill="var(--ink)">
+      <rect x="10" y="80" width="110" height="70" rx="10" fill="var(--wash)" stroke="var(--line)"/><text x="65" y="120" text-anchor="middle">영상</text>
+      <path d="M120 100 L180 55" stroke="var(--muted)" marker-end="url(#a4)"/><path d="M120 130 L180 175" stroke="var(--muted)" marker-end="url(#a4)"/>
+      <rect x="184" y="22" width="250" height="66" rx="10" fill="var(--card)" stroke="var(--line)"/>
+      <text x="309" y="50" text-anchor="middle" font-weight="700">Cellpose 1–3: CNN</text><text x="309" y="72" text-anchor="middle" fill="var(--sub)" font-size="13">residual U-Net, 약 6.6 M parameter</text>
+      <rect x="184" y="142" width="250" height="66" rx="10" fill="var(--segw)" stroke="var(--seg)" stroke-width="2"/>
+      <text x="309" y="170" text-anchor="middle" font-weight="700">Cellpose-SAM: ViT-L</text><text x="309" y="192" text-anchor="middle" fill="var(--sub)" font-size="13">SAM encoder, 약 305 M parameter</text>
+      <path d="M434 55 L500 100" stroke="var(--muted)" marker-end="url(#a4)"/><path d="M434 175 L500 130" stroke="var(--muted)" marker-end="url(#a4)"/>
+      <rect x="504" y="70" width="170" height="90" rx="10" fill="var(--card)" stroke="var(--line)"/>
+      <text x="589" y="100" text-anchor="middle">flow Y, flow X</text><text x="589" y="124" text-anchor="middle">cellprob</text><text x="589" y="148" text-anchor="middle" fill="var(--muted)" font-size="12">같은 지도 3장</text>
+      <path d="M674 115 L720 115" stroke="var(--muted)" marker-end="url(#a4)"/>
+      <rect x="724" y="70" width="166" height="90" rx="10" fill="var(--card)" stroke="var(--line)"/>
+      <text x="807" y="104" text-anchor="middle">화살표 따라 걷기</text><text x="807" y="128" text-anchor="middle">→ 셀</text><text x="807" y="148" text-anchor="middle" fill="var(--muted)" font-size="12">같은 방법</text>
+      <text x="309" y="236" text-anchor="middle" fill="var(--seg)" font-weight="700">바뀐 것은 여기 하나</text>
+    </g>
+  </svg>
+  </div>
+</figure>
+
+<h2><span class="n">1</span>tile을 8 × 8 조각 (token)으로 자른다</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">실제 크기</span>조각을 눌러 보기: pixel 192개 → 숫자 1,024개</figcaption>
+  <div class="fig-body" data-fig="patch"></div>
+  <p class="fig-note">256 × 256 tile 하나 = 8 × 8 조각 32 × 32 = 1,024개. 조각 하나의 숫자 192개 (3 channel × 64 pixel)를 matrix 하나로 곱해 숫자 1,024개짜리 token으로 만든다. 원래 SAM은 16 × 16 조각을 썼다 (단추로 비교).</p>
+</figure>
+
+<h2><span class="n">2</span>attention: 모든 조각이 모든 조각을 본다</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag ill">그림용 (실제 weight 아님)</span>token을 눌러 보기: 누구를 보나</figcaption>
+  <div class="fig-body" data-fig="attn"></div>
+  <p class="fig-note">SAM의 ViT-L은 24 layer 중 4개만 전체 (global) attention이고 나머지는 14 × 14 token 창 (window) 안만 본다. Cellpose-SAM은 24 layer 모두 global attention으로 바꿨다. 선은 '밝기 무늬가 비슷한 조각'으로 그린 예이고 진짜 attention 값이 아니다.</p>
+</figure>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">실제 크기</span>한 pixel의 판단에 쓰이는 범위</figcaption>
+  <div class="fig-body" data-fig="rf"></div>
+  <p class="fig-note">CNN은 layer를 지날수록 보는 범위 (receptive field)가 조금씩 넓어진다. Cellpose의 CNN은 가장 깊은 곳에서 128 px. ViT는 첫 layer부터 tile 전체 (256 px)를 본다.</p>
+</figure>
+
+<h2><span class="n">3</span>token마다 8 × 8 지도 조각을 낸다</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">합성 영상 · 공식 weight 실제 출력</span>조각들이 모여 지도 3장이 된다</figcaption>
+  <div class="fig-body" data-fig="unfold"></div>
+  <p class="fig-note">큰 decoder가 없다. 24 layer를 지난 token마다 숫자 192개 (= 지도 3장 × 8 × 8)를 내고, 그것을 제자리에 펼치면 끝이다. 아래 지도는 공식 Cellpose-SAM weight를 이 합성 영상에 실제로 돌린 출력이다: 셀 7개를 모두 찾았고, 셀마다 정답보다 조금 크다 (정답과의 IoU 0.92–0.96).</p>
+</figure>
+
+<h2><span class="n">4</span>24 layer와 학습 때의 layer drop</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">실제 규칙</span>학습 step마다 layer를 무작위로 건너뛴다</figcaption>
+  <div class="fig-body" data-fig="drop"></div>
+  <p class="fig-note">건너뛸 확률은 첫 layer 0에서 마지막 layer 0.4까지 고르게 커진다. 건너뛴 layer는 입력을 그대로 넘긴다. 사용할 때 (inference)는 24개 모두 쓴다.</p>
+</figure>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">계산한 값</span>parameter 수</figcaption>
+  <div class="fig-body" data-fig="params"></div>
+  <p class="fig-note">layer 크기에서 센 값. Cellpose-SAM은 Cellpose의 CNN보다 약 46배 크다.</p>
+</figure>
+
+<ul class="sum">
+  <li>Cellpose-SAM = Cellpose의 flow 방식 + SAM의 ViT-L encoder. 출력, 정답, 걷기는 그대로.</li>
+  <li>SAM에서 고친 것: 조각 16 → 8 px, 24 layer 모두 global attention, decoder 대신 token마다 8 × 8 조각을 펼침, 학습 때 layer drop.</li>
+  <li>channel 순서, 셀 크기, noise, blur가 달라도 되도록 학습했다. channel 지정은 필요 없고, 셀 지름 입력은 선택 사항이다.</li>
+</ul>
+<p class="src">출처: M. Pachitariu, M. Rariden, C. Stringer, “Cellpose-SAM: superhuman generalization for cellular segmentation”, bioRxiv (2025), <a href="https://doi.org/10.1101/2025.04.28.651001">doi:10.1101/2025.04.28.651001</a> · code <a href="https://github.com/MouseLand/cellpose">github.com/MouseLand/cellpose</a> (구조는 cellpose 4.2.1.1의 vit.py에서 확인) · SAM: A. Kirillov et al., “Segment Anything”, ICCV 2023</p>
+<nav class="pn"><a class="prev" href="seg-3-cellpose-KR.html"><small>← 이전 · Segmentation</small>Cellpose</a><a class="next" href="seg-5-compare-KR.html"><small>다음 → · Segmentation</small>비교</a></nav>
+</main>
+<footer>그림은 모두 이 site에서 새로 그린 것이고, 영상은 합성 예입니다. 논문의 그림을 복사하지 않았습니다.</footer>
+<script src="assets/scene.js"></script>
+<script src="assets/cs.js"></script>
+<script src="assets/seg4.js"></script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cell tracking: give every cell a name tag and follow it from frame to frame · Cell analysis models, drawn</title>
+<link rel="stylesheet" href="assets/cs.css">
+</head>
+<body data-stage="trk" data-slug="trk-1-problem">
+<header class="top"><div class="top-in"><div class="top-row"><a class="brand" href="index.html">Cell analysis models, drawn</a><span class="spacer"></span><a class="lang" href="trk-1-problem-KR.html">한국어</a></div><nav class="stages"><a class="stage-tab" data-s="home" href="index.html">Home</a><a class="stage-tab" data-s="seg" href="seg-1-problem.html">Segmentation</a><a class="stage-tab on" data-s="trk" href="trk-1-problem.html">Cell tracking</a><a class="stage-tab" data-s="ctr" href="ctr-1-problem.html">Contour tracking</a></nav><nav class="chips"><a class="chip on" href="trk-1-problem.html">The problem</a><a class="chip" href="trk-2-utrack.html">u-track (LAP)</a><a class="chip" href="trk-3-btrack.html">btrack</a><a class="chip" href="trk-4-trackastra.html">Trackastra</a><a class="chip" href="trk-5-ultrack.html">Ultrack</a></nav></div></header>
+<main>
+<style>
+.trk-cards .ico { float: right; width: 52px; height: 40px; margin: 2px 0 6px 10px; }
+.trk-cards .ico * { vector-effect: non-scaling-stroke; }
+.trk-evnote { min-height: 3.2em; }
+</style>
+<p class="kicker">CELL TRACKING · 1</p>
+<h1>Cell tracking: give every cell a name tag and follow it from frame to frame</h1>
+<p class="lead">Segmentation finds the cells in each frame. Tracking links 'which cell is which' between frames, and when a cell divides it records the parent and the two daughters.</p>
+
+<div class="big">Input = unnamed dots in every frame (detections). Output = one unbroken track per cell and a lineage tree (parent → two daughters).
+<small>Cells look alike, so shape alone rarely tells who is who; position, motion and the frames before and after are used together. Cell shape and boundary-point motion are not tracked here (that is the contour-tracking stage).</small></div>
+
+<h2><span class="n">1</span>One scene: the synthetic movie used on every page of this stage</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">synthetic movie · ground truth included</span>9 cells, 16 frames. Press ▶ and the lineage tree grows</figcaption>
+  <div class="fig-body" data-fig="movie"></div>
+  <p class="fig-note">'Detections only' is what a tracker really gets: the dots of this frame (+) and of the frame before (○), with no names and no colours. 'True tracks' is the answer a tracker must produce: colour = cell name, line = the path over the last 4 frames. In the lineage tree, cell 1 branches into 7 and 8 at frame 8, and the open circle on cell 6 is the frame where its detection is missing (a gap).</p>
+</figure>
+
+<h2><span class="n">2</span>What happens: seven events</h2>
+<p>Between frames, cells do more than move. Use the buttons to look at each event in the movie. White + = the detections of that frame, hollow circle = the detections of the previous frame, number = the true name.</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">synthetic movie</span>Consecutive frames around each event</figcaption>
+  <div class="fig-body" data-fig="events"></div>
+</figure>
+<p>This is why tracking is hard.</p>
+<ul class="sum">
+  <li>Cells look alike, a field can hold hundreds of them, and any of them can divide in any frame (the problem statement of the Trackastra paper).</li>
+  <li>Crowding, different motion for each cell, brief disappearance, merging and splitting (the problem statement of the u-track paper).</li>
+  <li>Segmentation mistakes become tracking mistakes. When two touching cells become one detection, it looks as if one cell vanished and came back (the problem Ultrack starts from).</li>
+</ul>
+
+<h2><span class="n">3</span>Two approaches</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag ill">illustration</span>Find, then link vs do both at once</figcaption>
+  <div class="fig-body" data-fig="ways"></div>
+  <p class="fig-note">The standard is tracking-by-detection: find the cells in each frame (a segmentation-stage model), then solve the linking between frames as a separate problem. The four models on the next pages all differ in how they link. Ultrack keeps several candidates from the finding step and chooses among them together with the linking.</p>
+</figure>
+
+<h2><span class="n">4</span>The four models of this stage: four ways to link</h2>
+<div class="cards trk-cards">
+  <a class="card" href="trk-2-utrack.html">
+    <svg class="ico" viewBox="0 0 52 40" aria-hidden="true"><g fill="none" stroke="var(--acc)" stroke-width="1.5"><rect x="2" y="2" width="48" height="36" rx="3"/><path d="M14 2V38M26 2V38M38 2V38M2 14H50M2 26H50"/></g><g fill="var(--acc)"><rect x="3" y="3" width="10" height="10"/><rect x="27" y="15" width="10" height="10"/><rect x="15" y="27" width="10" height="10"/></g></svg>
+    <h3>u-track (LAP)</h3><p class="yr">2008 · Nature Methods</p>
+    <p>Frame-to-frame pairing as the optimal matching of a cost matrix (LAP), then joining broken pieces with a second LAP.</p></a>
+  <a class="card" href="trk-3-btrack.html">
+    <svg class="ico" viewBox="0 0 52 40" aria-hidden="true"><g fill="none" stroke="var(--acc)" stroke-width="1.5"><ellipse cx="34" cy="20" rx="14" ry="9" stroke-dasharray="3 2"/><path d="M4 30L14 26L24 22"/></g><g fill="var(--acc)"><circle cx="4" cy="30" r="2.5"/><circle cx="14" cy="26" r="2.5"/><circle cx="24" cy="22" r="2.5"/><circle cx="34" cy="20" r="3"/></g></svg>
+    <h3>btrack</h3><p class="yr">2021 · Frontiers in Computer Science</p>
+    <p>Predict the next position with a Kalman filter, link by probability, then optimise over track hypotheses to build lineage trees.</p></a>
+  <a class="card" href="trk-4-trackastra.html">
+    <svg class="ico" viewBox="0 0 52 40" aria-hidden="true"><g fill="var(--acc)"><circle cx="6" cy="8" r="3"/><circle cx="6" cy="20" r="3"/><circle cx="6" cy="32" r="3"/><circle cx="46" cy="8" r="3"/><circle cx="46" cy="20" r="3"/><circle cx="46" cy="32" r="3"/></g><g stroke="var(--acc)" stroke-width="1" opacity=".55"><path d="M6 8L46 8M6 8L46 20M6 8L46 32M6 20L46 8M6 20L46 20M6 20L46 32M6 32L46 8M6 32L46 20M6 32L46 32"/></g><g stroke="var(--acc)" stroke-width="3"><path d="M6 8L46 8M6 20L46 32"/></g></svg>
+    <h3>Trackastra</h3><p class="yr">2024 · ECCV</p>
+    <p>A transformer looks at every detection in a time window and outputs pair scores; linking is then simple greedy.</p></a>
+  <a class="card" href="trk-5-ultrack.html">
+    <svg class="ico" viewBox="0 0 52 40" aria-hidden="true"><g fill="none" stroke="var(--acc)" stroke-width="1.5"><path d="M26 6L12 20M26 6L40 20M12 20L6 34M12 20L18 34"/></g><g fill="var(--acc)"><circle cx="26" cy="6" r="3.5"/><circle cx="12" cy="20" r="3.5"/><circle cx="40" cy="20" r="3.5"/><circle cx="6" cy="34" r="3"/><circle cx="18" cy="34" r="3"/></g></svg>
+    <h3>Ultrack</h3><p class="yr">2025 · Nature Methods</p>
+    <p>Keep layered segmentation candidates and pick, with an ILP, the pieces that overlap best with neighbouring frames.</p></a>
+</div>
+
+<ul class="sum">
+  <li>Cell tracking = linking each cell's position from frame to frame while keeping its name (identity) and lineage (parent → daughters).</li>
+  <li>Hard events: large steps, close passes, divisions, entering and leaving, missed detections (gaps), touching cells merged.</li>
+  <li>The standard is tracking-by-detection (find, then link). The next pages show four ways to link: optimal matching (u-track), probabilities and hypotheses (btrack), learned scores (Trackastra), choosing among segmentation candidates (Ultrack).</li>
+</ul>
+<p class="src">Sources: K. Jaqaman et al., “Robust single-particle tracking in live-cell time-lapse sequences”, Nature Methods 5, 695–702 (2008), <a href="https://doi.org/10.1038/nmeth.1237">doi:10.1038/nmeth.1237</a> · B. Gallusser, M. Weigert, “Trackastra: Transformer-based cell tracking for live-cell microscopy”, ECCV 2024, <a href="https://arxiv.org/abs/2405.15700">arXiv:2405.15700</a> · J. Bragantini et al., “Ultrack: pushing the limits of cell tracking across biological scales”, Nature Methods 22 (2025), <a href="https://doi.org/10.1038/s41592-025-02778-0">doi:10.1038/s41592-025-02778-0</a> (problem statements from each paper's abstract)</p>
+<nav class="pn"><a class="prev" href="seg-5-compare.html"><small>← Previous · Segmentation</small>Comparison</a><a class="next" href="trk-2-utrack.html"><small>Next → · Cell tracking</small>u-track (LAP)</a></nav>
+</main>
+<footer>Every figure was drawn for this site and every image is a synthetic example; no figure is copied from the papers.</footer>
+<script src="assets/cs.js"></script>
+<script src="assets/trkdata.js"></script>
+<script src="assets/trk1.js"></script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>btrack: predict, link by probability, choose among hypotheses · Cell analysis models, drawn</title>
+<link rel="stylesheet" href="assets/cs.css">
+</head>
+<body data-stage="trk" data-slug="trk-3-btrack">
+<header class="top"><div class="top-in"><div class="top-row"><a class="brand" href="index.html">Cell analysis models, drawn</a><span class="spacer"></span><a class="lang" href="trk-3-btrack-KR.html">한국어</a></div><nav class="stages"><a class="stage-tab" data-s="home" href="index.html">Home</a><a class="stage-tab" data-s="seg" href="seg-1-problem.html">Segmentation</a><a class="stage-tab on" data-s="trk" href="trk-1-problem.html">Cell tracking</a><a class="stage-tab" data-s="ctr" href="ctr-1-problem.html">Contour tracking</a></nav><nav class="chips"><a class="chip" href="trk-1-problem.html">The problem</a><a class="chip" href="trk-2-utrack.html">u-track (LAP)</a><a class="chip on" href="trk-3-btrack.html">btrack</a><a class="chip" href="trk-4-trackastra.html">Trackastra</a><a class="chip" href="trk-5-ultrack.html">Ultrack</a></nav></div></header>
+<main>
+<style>
+.trk-read { min-height: 3.2em; }
+</style>
+<p class="kicker">CELL TRACKING · 3</p>
+<h1>btrack: predict, link by probability, choose among hypotheses</h1>
+<p class="lead">Ulicna et al., Frontiers in Computer Science 2021. Bayesian cell tracking that follows cells through divisions and rebuilds lineage trees over several generations.</p>
+
+<div class="big">For every cell a motion model (a Kalman filter) predicts 'where in the next frame, and how sure'. A new detection is linked by how well it fits that prediction, as a probability. At the end, among hypotheses about the pieces of track (tracklets) — start, end, link, division — the most probable combination is chosen.
+<small>Position alone easily confuses two cells passing close. Carrying the velocity and the uncertainty along tells who goes where, and how far to look when a detection is missing.</small></div>
+
+<h2><span class="n">1</span>Motion model: the Kalman filter's predict → update</h2>
+<p>State = (x, y, vx, vy). Predict: add the velocity to the position and grow the uncertainty ellipse (the velocity may change a little). Update: when a detection arrives, blend the prediction and the detection by their uncertainties (the Kalman gain), and the ellipse shrinks. Without a detection there is no update; the ellipse stays big and grows again at the next predict.</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">synthetic · real computation</span>A Kalman filter following cell 6 (gap at frame 5)</figcaption>
+  <div class="fig-body" data-fig="kalman"></div>
+  <p class="fig-note">Dashed orange ellipse = 'it should be about here' after predict (95%), green ellipse = after update. In the first frames the velocity is unknown, so the ellipse is big. At the gap there is no update, so σ grows one more time. Toy values: detection noise 0.6, q = how much the velocity changes.</p>
+</figure>
+
+<h2><span class="n">2</span>Linking by probability: two cells passing close</h2>
+<p>With a prediction (a point and an ellipse) per track, each new detection gets a probability of 'came from this track'. If no detection fits, the 'lost' probability grows. With position only, cell 3's prediction stays where it was, so the spot cell 2 just moved into looks the most likely.</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">synthetic · real computation</span>Frame 6 → 7: two tracks, two detections, a probability matrix</figcaption>
+  <div class="fig-body" data-fig="belief"></div>
+  <p class="fig-note">Each row sums to 100%. Probability = the Gaussian density under the prediction ellipse (smaller when farther), normalised within the row. 'Lost' is a small density spread evenly over the field (a toy value).</p>
+</figure>
+
+<h2><span class="n">3</span>Choosing among hypotheses → the lineage tree</h2>
+<p>btrack first builds reliable pieces without divisions (tracklets). Then it lists, for every start and end of a piece, the possible explanations as hypotheses: a new start here (init), an end here (term), a link across a gap to an earlier piece (link), one piece splitting into two (branch = division), a wrong detection (false positive). Among the combinations that explain every start and every end exactly once, integer programming picks the one with the largest product of probabilities.</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">synthetic · real computation (simplified scores)</span>Tracklets, hypotheses and the best combination</figcaption>
+  <div class="fig-body" data-fig="hyp"></div>
+  <p class="fig-note">Toy scores: link = from the distance between the Kalman prediction and the start of the next piece; branch = 0.8 if the cell in the last frame is rounded and enlarged (the shape just before division). The touching cells 4 and 5 are left out here (see the Ultrack page). The example is small, so every combination was checked directly.</p>
+</figure>
+
+<ul class="sum">
+  <li>Kalman filter: predict (move by the velocity, grow the uncertainty) → update (pull towards the detection, shrink it). When a detection is missing, only predict runs.</li>
+  <li>Linking = probability: the density under the prediction ellipse. Knowing the velocity separates even two cells passing close.</li>
+  <li>Finally the most probable combination of init, term, link, branch and FP hypotheses is chosen globally, giving the lineage tree.</li>
+  <li>The paper segments nuclei with a residual U-Net plus a classification CNN, and builds more than 20,000 single-cell trajectories and lineage trees of up to 8 generations from more than 3,500 hours of video.</li>
+</ul>
+<p class="src">Source: K. Ulicna, G. Vallardi, G. Charras, A. R. Lowe, “Automated Deep Lineage Tree Analysis Using a Bayesian Single Cell Tracking Approach”, Frontiers in Computer Science 3 (2021), <a href="https://doi.org/10.3389/fcomp.2021.734559">doi:10.3389/fcomp.2021.734559</a> · code <a href="https://github.com/quantumjot/btrack">github.com/quantumjot/btrack</a></p>
+<nav class="pn"><a class="prev" href="trk-2-utrack.html"><small>← Previous · Cell tracking</small>u-track (LAP)</a><a class="next" href="trk-4-trackastra.html"><small>Next → · Cell tracking</small>Trackastra</a></nav>
+</main>
+<footer>Every figure was drawn for this site and every image is a synthetic example; no figure is copied from the papers.</footer>
+<script src="assets/cs.js"></script>
+<script src="assets/trkdata.js"></script>
+<script src="assets/trk3.js"></script>
+</body>
+</html>

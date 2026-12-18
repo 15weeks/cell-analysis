@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trackastra: a transformer learns the pairing scores · Cell analysis models, drawn</title>
+<link rel="stylesheet" href="assets/cs.css">
+</head>
+<body data-stage="trk" data-slug="trk-4-trackastra">
+<header class="top"><div class="top-in"><div class="top-row"><a class="brand" href="index.html">Cell analysis models, drawn</a><span class="spacer"></span><a class="lang" href="trk-4-trackastra-KR.html">한국어</a></div><nav class="stages"><a class="stage-tab" data-s="home" href="index.html">Home</a><a class="stage-tab" data-s="seg" href="seg-1-problem.html">Segmentation</a><a class="stage-tab on" data-s="trk" href="trk-1-problem.html">Cell tracking</a><a class="stage-tab" data-s="ctr" href="ctr-1-problem.html">Contour tracking</a></nav><nav class="chips"><a class="chip" href="trk-1-problem.html">The problem</a><a class="chip" href="trk-2-utrack.html">u-track (LAP)</a><a class="chip" href="trk-3-btrack.html">btrack</a><a class="chip on" href="trk-4-trackastra.html">Trackastra</a><a class="chip" href="trk-5-ultrack.html">Ultrack</a></nav></div></header>
+<main>
+<style>
+.trk-read { min-height: 3.2em; }
+</style>
+<p class="kicker">CELL TRACKING · 4</p>
+<h1>Trackastra: a transformer learns the pairing scores</h1>
+<p class="lead">Gallusser & Weigert, ECCV 2024. It looks at every detection in a time window at once and directly outputs the probability that two detections are linked.</p>
+
+<div class="big">One detection = one token (features such as position and size). A transformer lets the tokens in the window look at each other, then outputs, for every two detections in nearby frames, the probability that they are the same cell or parent → daughter. Simple greedy linking on those probabilities is then enough.
+<small>On the previous pages the costs and parameters are tuned by hand for each dataset. Trackastra learns the scores themselves from annotated tracks. It looks only at detections, not dense images, so it is light.</small></div>
+
+<h2><span class="n">1</span>Detections → tokens → pair scores</h2>
+<p>Cell tracking is harder than multiple object tracking (MOT) in natural video: hundreds of look-alike objects, any of which can divide in any frame. Trackastra feeds every detection in a time window as a token and lets the transformer see the whole space-time context.</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag ill">illustration (attention lines)</span>The tokens in a time window</figcaption>
+  <div class="fig-body" data-fig="tokens"></div>
+  <p class="fig-note">Dots = the real detections of the synthetic movie. The line strength is only drawn as 'closer = stronger'; it is not the attention of a trained model. Yellow '2?' = a detection where two touching cells were merged.</p>
+</figure>
+
+<h2><span class="n">2</span>The association matrix and the parental softmax</h2>
+<p>The output is one score per pair of detections, i.e. a matrix. To handle divisions, the scores are normalised from the child's side (parental softmax): over one child's candidate parents plus 'no parent', the probabilities sum to 1. A child has only one parent, but one parent's row may hold two high cells (two daughters).</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag ill">scores = a stand-in formula</span><span class="tag real">softmax · arrows = real computation</span>The association matrix of a frame pair</figcaption>
+  <div class="fig-body" data-fig="assoc"></div>
+  <p class="fig-note">Stand-in score instead of a trained Trackastra: 3 − (distance² to where repeating the last step would land) ÷ 32. Arrows = each child's largest parent above 0.5 (green = right, red = wrong). Look at pair 7→8, where one parent gets two daughters.</p>
+</figure>
+
+<h2><span class="n">3</span>Greedy linking: accept the largest probabilities first</h2>
+<p>Go through every candidate edge (parent → child, probability above 0.5) from the largest probability down. Accept it if the child has no parent yet and the parent has fewer than two children. Edges that skip a frame are candidates too, so a missed detection can be bridged.</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">synthetic · real computation (stand-in scores)</span>Greedy linking over the whole movie</figcaption>
+  <div class="fig-body" data-fig="glink"></div>
+  <p class="fig-note">Green ring = the real division (cell 1); red ring = a fake one: when the blob that segmentation merged splits back into two, linking reads it as a 'division'. A segmentation mistake becomes a tracking mistake.</p>
+</figure>
+
+<h2><span class="n">4</span>Paper numbers: linking method and parental softmax</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag">paper, Table 5</span>Bacteria test set, AOGM</figcaption>
+  <div class="fig-body" data-fig="table5"></div>
+  <p class="fig-note">AOGM = the weighted sum of the fixes (adding, removing and correcting nodes and edges) needed to turn the result's tracking graph into the ground-truth graph; lower is better (the Cell Tracking Challenge's TRA measure normalises it). The parental softmax lowered AOGM with both linking methods, and ILP linking was lower than greedy.</p>
+</figure>
+
+<ul class="sum">
+  <li>Detection = token (features such as position and size). A transformer sees the whole time window and outputs a link probability for every two detections; no dense images are processed.</li>
+  <li>Parental softmax: normalise over each child's candidate parents plus 'none' → one parent may have two daughters (division).</li>
+  <li>Linking is simple greedy (or ILP). The paper reports matching or beating well-tuned state-of-the-art methods on bacteria, cultured cells and fluorescent particles.</li>
+  <li>Because the scores are learned, annotated tracks are needed. When the input detections are wrong (two merged cells), linking does not fix that mistake.</li>
+</ul>
+<p class="src">Source: B. Gallusser, M. Weigert, “Trackastra: Transformer-based cell tracking for live-cell microscopy”, ECCV 2024, <a href="https://arxiv.org/abs/2405.15700">arXiv:2405.15700</a> (Abstract, Table 5) · code <a href="https://github.com/weigertlab/trackastra">github.com/weigertlab/trackastra</a> · AOGM: M. Maška et al., “The Cell Tracking Challenge: 10 years of objective benchmarking”, Nature Methods 20 (2023), <a href="https://doi.org/10.1038/s41592-023-01879-y">doi:10.1038/s41592-023-01879-y</a></p>
+<nav class="pn"><a class="prev" href="trk-3-btrack.html"><small>← Previous · Cell tracking</small>btrack</a><a class="next" href="trk-5-ultrack.html"><small>Next → · Cell tracking</small>Ultrack</a></nav>
+</main>
+<footer>Every figure was drawn for this site and every image is a synthetic example; no figure is copied from the papers.</footer>
+<script src="assets/cs.js"></script>
+<script src="assets/trkdata.js"></script>
+<script src="assets/trk4.js"></script>
+</body>
+</html>

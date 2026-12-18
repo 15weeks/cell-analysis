@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>u-track: make every pairing at once, at the lowest total cost (LAP) · Cell analysis models, drawn</title>
+<link rel="stylesheet" href="assets/cs.css">
+</head>
+<body data-stage="trk" data-slug="trk-2-utrack">
+<header class="top"><div class="top-in"><div class="top-row"><a class="brand" href="index.html">Cell analysis models, drawn</a><span class="spacer"></span><a class="lang" href="trk-2-utrack-KR.html">한국어</a></div><nav class="stages"><a class="stage-tab" data-s="home" href="index.html">Home</a><a class="stage-tab" data-s="seg" href="seg-1-problem.html">Segmentation</a><a class="stage-tab on" data-s="trk" href="trk-1-problem.html">Cell tracking</a><a class="stage-tab" data-s="ctr" href="ctr-1-problem.html">Contour tracking</a></nav><nav class="chips"><a class="chip" href="trk-1-problem.html">The problem</a><a class="chip on" href="trk-2-utrack.html">u-track (LAP)</a><a class="chip" href="trk-3-btrack.html">btrack</a><a class="chip" href="trk-4-trackastra.html">Trackastra</a><a class="chip" href="trk-5-ultrack.html">Ultrack</a></nav></div></header>
+<main>
+<style>
+.trk-read { min-height: 3.2em; }
+</style>
+<p class="kicker">CELL TRACKING · 2</p>
+<h1>u-track: make every pairing at once, at the lowest total cost (LAP)</h1>
+<p class="lead">Jaqaman et al., Nature Methods 2008. The classic example of tracking-by-detection linking, first built for small particles inside cells (single-particle tracking).</p>
+
+<div class="big">Linking is solved as two global optimisations: (1) pair detections between neighbouring frames, (2) join the resulting track segments (gap closing, merging, splitting). Both are the same kind of problem, a LAP (linear assignment problem).
+<small>Greedy linking, closest pair first, lets an early choice spoil later ones. A LAP makes the summed cost of all pairings as small as possible at once.</small></div>
+
+<h2><span class="n">1</span>Step 1: build a cost matrix and solve it as a LAP</h2>
+<p>The cost of linking dot i in frame t to dot j in frame t+1 = their distance squared. Pairs that are too far (here more than 12 units) are not allowed (∞). 'No partner' is added as a choice too: the track of i ends, or the track of j starts, at cost b. The matrix becomes square, and the problem becomes: pick one column per row with the smallest total. The Hungarian algorithm finds that answer exactly.</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">synthetic · real computation</span>The cost matrix and the LAP answer (bold outline = chosen cell)</figcaption>
+  <div class="fig-body" data-fig="cost"></div>
+  <p class="fig-note">Pair 4→5 (cell 6 missed): one dot 'ends'. 7→8 (division): one daughter 'starts'. 9→10 (merge): one cell 'ends'. With a very small b everything breaks (end + start); with a large b even far pairs get linked.</p>
+</figure>
+
+<h2><span class="n">2</span>Where greedy fails: two cells passing close</h2>
+<p>From frame 6 to 7, fast cell 2 arrives where cell 3 just was. Greedy, closest pair first, grabs that short (wrong) pair, and the other cell loses its partner. The LAP compares the sums of both pairings and picks the right one.</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">synthetic · real computation</span>The same four dots, linked two ways (green = right, red = wrong)</figcaption>
+  <div class="fig-body" data-fig="greedy"></div>
+</figure>
+
+<h2><span class="n">3</span>Step 2: join the broken pieces with another LAP</h2>
+<p>Step 1 only sees neighbouring frames, so missed detections, divisions and merges cut tracks into pieces. Step 2 builds a second cost matrix whose rows and columns are the ends, starts and middle points of the pieces. End → start = gap closing, end → another piece = merging, another piece → start = splitting (a division, for cells). 'None' is also a choice, so real ends and starts stay.</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">synthetic · real computation</span>Joining segments: candidates and the events the LAP picks</figcaption>
+  <div class="fig-body" data-fig="gaps"></div>
+  <p class="fig-note">Toy costs: gap = distance² ÷ frames bridged (at most 2), merge/split = distance², 'none' = 80. The paper's costs are more detailed; this toy uses position only. The merged blob is recorded as a merge and a split, but who is who inside the blob is not decided (the colour of S9 changes from cell 5 to 4).</p>
+</figure>
+
+<h2><span class="n">4</span>A tool in use today: TrackMate</h2>
+<p>The Fiji plugin TrackMate is an open platform with separate modules for detection, linking, visualisation and analysis (first released in 2017 for single-particle tracking). TrackMate 7 (Ershov et al., Nature Methods 2022) lets state-of-the-art segmentation algorithms, deep learning included, plug straight into the tracking pipeline. The linking side stays classical, like this page, so its parameters may need tuning for each dataset (a point made by the Trackastra paper).</p>
+
+<ul class="sum">
+  <li>Step 1: for each frame pair, a cost matrix (distance² plus 'end' and 'start' cost b) solved as a LAP for the smallest total. The Hungarian algorithm gives the exact answer.</li>
+  <li>Greedy can go wrong by grabbing the shortest pair first. In this movie only greedy failed, at the close pass.</li>
+  <li>Step 2: a second LAP over segment ends, starts and middle points → gap closing, merging, splitting. A division is caught as a split.</li>
+  <li>The costs, b and the maximum distance are set by hand, so tuning to the data remains (the next pages change this part).</li>
+</ul>
+<p class="src">Sources: K. Jaqaman, D. Loerke, M. Mettlen, H. Kuwata, S. Grinstein, S. L. Schmid, G. Danuser, “Robust single-particle tracking in live-cell time-lapse sequences”, Nature Methods 5(8), 695–702 (2008), <a href="https://doi.org/10.1038/nmeth.1237">doi:10.1038/nmeth.1237</a> · code <a href="https://github.com/DanuserLab/u-track">github.com/DanuserLab/u-track</a> · D. Ershov et al., “TrackMate 7: integrating state-of-the-art segmentation algorithms into tracking pipelines”, Nature Methods 19(7) (2022), <a href="https://doi.org/10.1038/s41592-022-01507-1">doi:10.1038/s41592-022-01507-1</a> · <a href="https://github.com/trackmate-sc/TrackMate">github.com/trackmate-sc/TrackMate</a></p>
+<nav class="pn"><a class="prev" href="trk-1-problem.html"><small>← Previous · Cell tracking</small>The problem</a><a class="next" href="trk-3-btrack.html"><small>Next → · Cell tracking</small>btrack</a></nav>
+</main>
+<footer>Every figure was drawn for this site and every image is a synthetic example; no figure is copied from the papers.</footer>
+<script src="assets/cs.js"></script>
+<script src="assets/trkdata.js"></script>
+<script src="assets/trk2.js"></script>
+</body>
+</html>

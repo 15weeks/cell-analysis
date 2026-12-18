@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>문제: 붙은 셀을 하나씩, 경계는 pixel 단위로 · 셀 분석 model 그림책</title>
+<link rel="stylesheet" href="assets/cs.css">
+</head>
+<body data-stage="seg" data-slug="seg-1-problem">
+<header class="top"><div class="top-in"><div class="top-row"><a class="brand" href="index-KR.html">셀 분석 model 그림책</a><span class="spacer"></span><a class="lang" href="seg-1-problem.html">English</a></div><nav class="stages"><a class="stage-tab" data-s="home" href="index-KR.html">처음</a><a class="stage-tab on" data-s="seg" href="seg-1-problem-KR.html">Segmentation</a><a class="stage-tab" data-s="trk" href="trk-1-problem-KR.html">Cell tracking</a><a class="stage-tab" data-s="ctr" href="ctr-1-problem-KR.html">Contour tracking</a></nav><nav class="chips"><a class="chip on" href="seg-1-problem-KR.html">문제</a><a class="chip" href="seg-2-mars-net-KR.html">MARS-Net</a><a class="chip" href="seg-3-cellpose-KR.html">Cellpose</a><a class="chip" href="seg-4-cellpose-sam-KR.html">Cellpose-SAM</a><a class="chip" href="seg-5-compare-KR.html">비교</a></nav></div></header>
+<main>
+<p class="kicker">SEGMENTATION · 1</p>
+<h1>문제: 붙은 셀을 하나씩, 경계는 pixel 단위로</h1>
+<p class="lead">phase contrast 현미경 영상에서 셀을 찾는 일. 다음 세 page의 model이 모두 이 문제를 푼다.</p>
+
+<div class="big">segmentation = pixel마다 '셀인가, 어느 셀인가'를 정하는 일.
+<small>어려운 곳은 두 군데다: 셀끼리 붙은 경계 (흐릿하다)와 셀 바깥 경계 (밝은 halo 때문에 어디가 끝인지 애매하다).</small></div>
+
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag ill">합성 영상</span>같은 영상, 네 가지 답</figcaption>
+  <div class="fig-body" data-fig="views"></div>
+  <p class="fig-note">영상을 누르면 그 자리를 4배로 크게 본다. semantic은 '셀 / 배경' 두 가지뿐이라 붙은 두 셀이 한 덩어리가 된다. instance는 셀마다 번호 (색)가 따로다.</p>
+</figure>
+
+<h2><span class="n">1</span>phase contrast 영상의 모습</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag ill">합성 영상 · 실제 측정</span>한 줄을 따라 밝기 재기</figcaption>
+  <div class="fig-body" data-fig="profile"></div>
+  <p class="fig-note">세로선 = 정답 경계. 셀 바깥 경계 바로 밖에 밝은 halo가 있고, 셀 몸통은 어둡다. 붙은 두 셀 사이 경계는 밝기 차이가 아주 작다. (MARS-Net 논문은 phase contrast의 halo와 shade-off를 기존 segmentation이 다루기 어려운 artifact로 꼽는다.)</p>
+</figure>
+
+<h2><span class="n">2</span>왜 1 pixel이 중요한가</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag ill">합성 영상 · 실제 계산</span>경계를 1 px씩 밀어 보기</figcaption>
+  <div class="fig-body" data-fig="shift"></div>
+  <p class="fig-note">지름 50 px쯤인 셀에서 경계가 1 px 밖으로 가면 면적이 7–8% 늘어난다 (둘레 × 1 px ÷ 면적). 셀 크기, 모양 변화, 경계 속도를 재려면 경계가 pixel 단위로 맞아야 한다.</p>
+</figure>
+
+<h2><span class="n">3</span>세 model의 답하는 방식</h2>
+<div class="cards">
+  <a class="card" href="seg-2-mars-net-KR.html"><span class="yr">2021</span><h3>MARS-Net</h3><p>pixel마다 '셀일 확률' 한 장. 경계가 정밀하지만 붙은 셀을 나누지는 않는다 (semantic).</p></a>
+  <a class="card" href="seg-3-cellpose-KR.html"><span class="yr">2021</span><h3>Cellpose</h3><p>pixel마다 '중심 쪽 방향' (flow). 화살표를 따라가 셀을 하나씩 나눈다 (instance). network = CNN.</p></a>
+  <a class="card" href="seg-4-cellpose-sam-KR.html"><span class="yr">2025</span><h3>Cellpose-SAM</h3><p>Cellpose와 같은 flow를 SAM의 ViT-L로 낸다. 다양한 영상에 강하다.</p></a>
+</div>
+
+<ul class="sum">
+  <li>semantic = 셀 / 배경, instance = 셀마다 번호. 셀 분석에는 instance가 필요하다.</li>
+  <li>phase contrast의 어려움: 바깥 경계의 halo, 흐릿한 붙은 경계.</li>
+  <li>경계 1 px = 면적 몇 %. 정밀한 경계가 중요하다.</li>
+</ul>
+<p class="src">영상은 이 site의 합성 예 (어두운 셀 몸통, 밝은 halo, 흐릿한 붙은 경계를 흉내 냄). halo · shade-off 설명: J. Jang et al., Cell Reports Methods 1(7), 2021 (Abstract).</p>
+<nav class="pn"><a class="prev" href="index-KR.html"><small>← 이전 · 처음</small>한눈에</a><a class="next" href="seg-2-mars-net-KR.html"><small>다음 → · Segmentation</small>MARS-Net</a></nav>
+</main>
+<footer>그림은 모두 이 site에서 새로 그린 것이고, 영상은 합성 예입니다. 논문의 그림을 복사하지 않았습니다.</footer>
+<script src="assets/scene.js"></script>
+<script src="assets/cs.js"></script>
+<script src="assets/seg1.js"></script>
+</body>
+</html>

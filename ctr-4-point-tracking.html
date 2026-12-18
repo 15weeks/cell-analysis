@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Point tracking (TAP): tools that follow any point in a video · Cell analysis models, drawn</title>
+<link rel="stylesheet" href="assets/cs.css">
+</head>
+<body data-stage="ctr" data-slug="ctr-4-point-tracking">
+<header class="top"><div class="top-in"><div class="top-row"><a class="brand" href="index.html">Cell analysis models, drawn</a><span class="spacer"></span><a class="lang" href="ctr-4-point-tracking-KR.html">한국어</a></div><nav class="stages"><a class="stage-tab" data-s="home" href="index.html">Home</a><a class="stage-tab" data-s="seg" href="seg-1-problem.html">Segmentation</a><a class="stage-tab" data-s="trk" href="trk-1-problem.html">Cell tracking</a><a class="stage-tab on" data-s="ctr" href="ctr-1-problem.html">Contour tracking</a></nav><nav class="chips"><a class="chip" href="ctr-1-problem.html">The problem</a><a class="chip" href="ctr-2-mechanical.html">Mechanical model</a><a class="chip" href="ctr-3-jang2023.html">DL contour tracking</a><a class="chip on" href="ctr-4-point-tracking.html">Point tracking</a></nav></div></header>
+<main>
+<style>
+.ctr4 .tl-card { margin-top: 10px; }
+.ctr4 .tl-card h3 { margin: 0 0 2px; font-size: 18px; }
+.ctr4 .tl-card ul { margin: 6px 0 0; padding-left: 20px; font-size: 15.5px; color: var(--sub); }
+.ctr4 .tl-card li { margin: 3px 0; }
+</style>
+<div class="ctr4">
+<p class="kicker">CONTOUR TRACKING · 4</p>
+<h1>Point tracking (TAP): tools that follow any point in a video</h1>
+<p class="lead">From RAFT (2020) to CoTracker3 (2024): general tools that advanced fast on natural video, and why they fit cell-edge points poorly.</p>
+
+<div class="big">Compare the query point's feature with every pixel of the next frame and find the most similar spot (correlation). This line of work then added many frames, many points and training on real video, step by step.
+<small>A cell-edge point has weak local texture, so the 'most similar spot' smears out along the edge. Jang 2023 notes that optical flow and point set tracking do not suit the fluidity of cells.</small></div>
+
+<h2><span class="n">1</span>The line of work: from 2-frame flow to 'track any point'</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag ill">illustration</span>Five steps (tap for details)</figcaption>
+  <div class="fig-body" data-fig="timeline"></div>
+  <p class="fig-note">The glyphs show the ideas: RAFT = compare all pixel pairs of two frames, PIPs = a path through an 8-frame window (grey = occluded), TAP-Vid = distance thresholds around the truth, TAPIR = find in each frame separately, then refine, CoTracker3 = many points together.</p>
+</figure>
+
+<h2><span class="n">2</span>The core part: the correlation (similarity) map</h2>
+<p>RAFT extracts a feature per pixel and builds a 4D correlation volume (at several scales) holding the similarity of every pixel pair across the two frames. A recurrent unit then looks up this volume and refines the flow several times. The figure below is one 2D slice of that volume, for one query.</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">synthetic image · real computation</span>One query compared with every pixel of the next frame</figcaption>
+  <div class="fig-body" data-fig="corr"></div>
+  <p class="fig-note">A richly textured synthetic image (blurred random noise); next frame = shifted by (+6, −4) px + new noise. Raw 7 × 7 patches stand in for features (RAFT learns its features with a CNN). Colour = normalised correlation (only above 0.5; yellower = more alike). ▶ fills the comparison row by row. Tap the left image to move the query.</p>
+</figure>
+
+<h2><span class="n">3</span>On a cell edge: the similar spot is not one spot</h2>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">synthetic movie · real computation</span>The same computation on a cell-edge point</figcaption>
+  <div class="fig-body" data-fig="cellcorr"></div>
+  <p class="fig-note">The synthetic movie of the contour-tracking pages (phase-contrast-like image). Normalised correlation of 9 × 9 patches. A query on the edge scores high along the whole edge of the next frame: no single spot wins. For the top slide point the best match stays almost in place (the shape does not change), but the toy truth (◆) moved sideways.</p>
+</figure>
+
+<h2><span class="n">4</span>Measuring with TAP-Vid</h2>
+<p>The three TAP-Vid metrics: OA (occlusion accuracy, how often the occlusion prediction is right), &lt;δ<sub>avg</sub> (after resizing to 256 × 256, the share of visible points within 1, 2, 4, 8, 16 px of the truth, averaged over the five thresholds), AJ (average Jaccard, a Jaccard over position and occlusion together, averaged over the thresholds).</p>
+<figure class="fig">
+  <figcaption class="fig-h"><span class="tag real">real rule · paper numbers</span>The five thresholds and AJ on TAP-Vid DAVIS</figcaption>
+  <div class="fig-body" data-fig="tapvid"></div>
+  <p class="fig-note">Left: drag the predicted point (●). Circles = 1, 2, 4, 8, 16 px (on the 256 × 256 scale). The share of circles that contain the point is that point's &lt;δ score (the real metric averages over all visible points). Right: TAP-Vid DAVIS AJ from Table 1 of the CoTracker3 paper. CoTracker3 online was trained on Kubric + 15k real videos.</p>
+</figure>
+
+<ul class="sum">
+  <li>RAFT (2-frame flow, correlation of all pixel pairs) → PIPs (trajectories in an 8-frame window) → TAP-Vid (the TAP definition and benchmark) → TAPIR (match in every frame, then refine) → CoTracker3 (points together, pseudo-labels on real video).</li>
+  <li>Shared part = a similarity map between the query feature and another frame. With clear texture a single peak stands out.</li>
+  <li>A cell-edge point has weak texture, so the similar spots spread along the edge, and an edge that slides without changing shape looks 'still'.</li>
+  <li>Still useful: SA is the same 'share within a threshold' kind of metric as TAP-Vid's &lt;δ, and CoTracker3's pseudo-label training is a way to use unlabelled video.</li>
+</ul>
+<p class="src">Sources: Z. Teed, J. Deng, “RAFT: Recurrent All-Pairs Field Transforms for Optical Flow”, ECCV 2020, <a href="https://arxiv.org/abs/2003.12039">arXiv:2003.12039</a> · A. W. Harley, Z. Fang, K. Fragkiadaki, “Particle Video Revisited: Tracking Through Occlusions Using Point Trajectories”, ECCV 2022, <a href="https://arxiv.org/abs/2204.04153">arXiv:2204.04153</a> · C. Doersch, A. Gupta, L. Markeeva, A. Recasens, L. Smaira, Y. Aytar, J. Carreira, A. Zisserman, Y. Yang, “TAP-Vid: A Benchmark for Tracking Any Point in a Video”, NeurIPS 2022 Datasets and Benchmarks, <a href="https://arxiv.org/abs/2211.03726">arXiv:2211.03726</a> · C. Doersch, Y. Yang, M. Vecerik, D. Gokay, A. Gupta, Y. Aytar, J. Carreira, A. Zisserman, “TAPIR: Tracking Any Point with per-frame Initialization and temporal Refinement”, ICCV 2023, <a href="https://arxiv.org/abs/2306.08637">arXiv:2306.08637</a> · N. Karaev, I. Makarov, J. Wang, N. Neverova, A. Vedaldi, C. Rupprecht, “CoTracker3: Simpler and Better Point Tracking by Pseudo-Labelling Real Videos”, ICCV 2025 (arXiv 2024), <a href="https://arxiv.org/abs/2410.11831">arXiv:2410.11831</a> · J. Jang, K. Lee, T.-K. Kim, CVPR 2023, <a href="https://arxiv.org/abs/2303.08364">arXiv:2303.08364</a> (the statement about cell edges, Abstract)</p>
+</div>
+<nav class="pn"><a class="prev" href="ctr-3-jang2023.html"><small>← Previous · Contour tracking</small>DL contour tracking</a><span></span></nav>
+</main>
+<footer>Every figure was drawn for this site and every image is a synthetic example; no figure is copied from the papers.</footer>
+<script src="assets/cs.js"></script>
+<script src="assets/ctrdata.js"></script>
+<script src="assets/ctr4.js"></script>
+</body>
+</html>
